@@ -1,4 +1,4 @@
-import { PilotGuide } from '../../season2/PilotChrome';
+import { PilotGuide, usePersonalSeason } from '../../season2/PilotChrome';
 import {
   ArrowSquareOut,
   PaperPlaneTilt,
@@ -198,6 +198,7 @@ export function DuelScreen({
   const minStake = profile.duel_stake.min_stake_nano;
   const maxStake = profile.duel_stake.max_stake_nano;
   const stakeFixed = minStake === maxStake;
+  const personal = usePersonalSeason();
   const [stake, setStake] = useState(() => formatGram(invite ? invite.stake_nano : minStake, 3));
   const [challenge, setChallenge] = useState<ChallengePreview | null>(null);
   const [boostAmount, setBoostAmount] = useState('0.5');
@@ -1149,8 +1150,9 @@ export function DuelScreen({
       {status === 'idle' && duelClosed && (
         <div className="duel-form duel-closed">
           <p>
-            DUEL сейчас закрыт: контракт не принимает ставки. Здесь ничего не потеряешь — просто
-            заходи позже.
+            {personal
+              ? 'Дуэли сейчас закрыты. Новую ставку сделать нельзя.'
+              : 'DUEL сейчас закрыт: контракт не принимает ставки. Здесь ничего не потеряешь — просто заходи позже.'}
           </p>
         </div>
       )}
@@ -1189,7 +1191,7 @@ export function DuelScreen({
             <>
               <label className="stake-input">
                 <span className="stake-input-heading">
-                  <span>СТАВКА</span>
+                  <span>{personal ? 'СТАВКА ИЗ КОШЕЛЬКА' : 'СТАВКА'}</span>
                   <span className="stake-edit-cue">
                     {stakeFixed
                       ? `РОВНО ${formatGram(minStake, 3)}`
@@ -1210,8 +1212,18 @@ export function DuelScreen({
           )}
 
           <p className="duel-simple-rule">
-            Соперник внесёт столько же. Победитель забирает банк за вычетом комиссии{' '}
-            {feePercentText}.
+            {personal ? (
+              <>
+                {invite ? 'Соперник уже внёс свою ставку.' : 'Соперник внесёт столько же.'} При
+                победе получишь {formatGram(shownPayout, MONEY_DIGITS)} GRAM после комиссии{' '}
+                {feePercentText}. При поражении потеряешь ставку.
+              </>
+            ) : (
+              <>
+                Соперник внесёт столько же. Победитель забирает банк за вычетом комиссии{' '}
+                {feePercentText}.
+              </>
+            )}
           </p>
         </div>
       )}
@@ -1332,9 +1344,11 @@ export function DuelScreen({
               до конца таймера.
             </p>
             <p>
-              Подтвердили оба — контракт выбирает победителя по текущим шансам. Подтвердил только
-              один — после таймера выигрывает он. Не подтвердил никто — ставки возвращаются целиком,
-              без комиссии.
+              {personal
+                ? 'Подтвердили оба — победитель определяется по вашим шансам.'
+                : 'Подтвердили оба — контракт выбирает победителя по текущим шансам.'}{' '}
+              Подтвердил только один — после таймера выигрывает он. Не подтвердил никто — ставки
+              возвращаются целиком, без комиссии.
             </p>
             {activeDuel && activeDuel.boost_events.length > 0 && (
               <>

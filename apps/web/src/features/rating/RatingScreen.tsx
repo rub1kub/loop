@@ -1,4 +1,4 @@
-import { PilotGuide } from '../../season2/PilotChrome';
+import { PilotGuide, usePersonalSeason } from '../../season2/PilotChrome';
 import { CheckCircle, ShieldCheck, UsersThree } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { formatGram } from '../../ton';
@@ -30,20 +30,27 @@ const driverLabels: Record<string, string> = {
 };
 
 export function RatingScreen({ rating }: { rating: Rating | null }) {
+  const personal = usePersonalSeason();
   const [list, setList] = useState<RatingList>('all');
 
   if (!rating) {
     return (
       <section className="screen rating-screen" aria-labelledby="rating-title">
         <header className="mode-header">
-          <p className="eyebrow">ПОДТВЕРЖДЁННАЯ РЕПУТАЦИЯ</p>
+          {!personal && <p className="eyebrow">ПОДТВЕРЖДЁННАЯ РЕПУТАЦИЯ</p>}
           <h1 id="rating-title">РЕЙТИНГ</h1>
           <PilotGuide world="rating" />
         </header>
         <div className="rating-unavailable">
           <span className="waiting-ring" aria-hidden="true" />
-          <strong>Собираем подтверждённые действия.</strong>
-          <p>Рейтинг появится, когда LOOP закончит проверку.</p>
+          {personal ? (
+            <strong>Загружаем рейтинг…</strong>
+          ) : (
+            <>
+              <strong>Собираем подтверждённые действия.</strong>
+              <p>Рейтинг появится, когда LOOP закончит проверку.</p>
+            </>
+          )}
         </div>
       </section>
     );
@@ -66,6 +73,61 @@ export function RatingScreen({ rating }: { rating: Rating | null }) {
     .filter((item) => item.contribution > 0)
     .sort((a, b) => b.contribution - a.contribution)[0];
 
+  const levelProgress = (
+    <>
+      {' '}
+      <div className="rating-badges">
+        <span>УРОВЕНЬ · {levelLabels[rating.me.level]}</span>
+      </div>
+      <div
+        className="rating-progress"
+        role="progressbar"
+        aria-label={
+          nextLevel ? `Прогресс до уровня ${levelLabels[nextLevel.level]}` : 'Уровень LOOP'
+        }
+        aria-valuemin={0}
+        aria-valuemax={nextLevel?.score ?? rating.me.score}
+        aria-valuenow={rating.me.score}
+      >
+        <span style={{ width: `${nextLevelProgress}%` }} />
+      </div>
+      <div className="rating-progress-copy">
+        {!personal && <span>#{rating.me.rank} В СЕЗОНЕ</span>}
+        <span>
+          {nextLevel
+            ? `${nextLevel.score - rating.me.score} ДО УРОВНЯ ${levelLabels[nextLevel.level]}`
+            : 'МАКСИМАЛЬНЫЙ УРОВЕНЬ'}
+        </span>
+      </div>
+    </>
+  );
+  const raceList = (
+    <>
+      {' '}
+      <div className="invite-race" aria-label="Гонка приглашающих за неделю">
+        {rating.invite_race.map((entry) => (
+          <div key={entry.rank} className={`invite-race-row${entry.is_me ? ' is-me' : ''}`}>
+            <b>#{entry.rank}</b>
+            <span>
+              {entry.is_me ? 'ТЫ' : entry.username ? `@${entry.username}` : entry.first_name}
+              <small>{entry.invited > 0 ? ` · привёл ${entry.invited}` : ''}</small>
+            </span>
+            <strong>{formatGram(entry.earned_nano, 2)} GRAM</strong>
+          </div>
+        ))}
+        {rating.invite_race_me && !rating.invite_race.some((entry) => entry.is_me) && (
+          <div className="invite-race-row is-me">
+            <b>#{rating.invite_race_me.rank}</b>
+            <span>ТЫ</span>
+            <strong>{formatGram(rating.invite_race_me.earned_nano, 2)} GRAM</strong>
+          </div>
+        )}
+      </div>
+      <p className="invite-race-note">
+        Считаются только настоящие взносы приглашённых. Каждый понедельник в 00:00 МСК — с нуля.
+      </p>
+    </>
+  );
   return (
     <section className="screen rating-screen" aria-labelledby="rating-title">
       <header className="mode-header">
@@ -75,31 +137,13 @@ export function RatingScreen({ rating }: { rating: Rating | null }) {
       </header>
 
       <div className="rating-score">
-        <p className="eyebrow">ТВОЙ СЧЁТ LOOP</p>
+        <p className="eyebrow">{personal ? 'ТВОИ ОЧКИ' : 'ТВОЙ СЧЁТ LOOP'}</p>
         <strong>{rating.me.score}</strong>
-        <div className="rating-badges">
-          <span>УРОВЕНЬ · {levelLabels[rating.me.level]}</span>
-        </div>
-        <div
-          className="rating-progress"
-          role="progressbar"
-          aria-label={
-            nextLevel ? `Прогресс до уровня ${levelLabels[nextLevel.level]}` : 'Уровень LOOP'
-          }
-          aria-valuemin={0}
-          aria-valuemax={nextLevel?.score ?? rating.me.score}
-          aria-valuenow={rating.me.score}
-        >
-          <span style={{ width: `${nextLevelProgress}%` }} />
-        </div>
-        <div className="rating-progress-copy">
-          <span>#{rating.me.rank} В СЕЗОНЕ</span>
-          <span>
-            {nextLevel
-              ? `${nextLevel.score - rating.me.score} ДО УРОВНЯ ${levelLabels[nextLevel.level]}`
-              : 'МАКСИМАЛЬНЫЙ УРОВЕНЬ'}
-          </span>
-        </div>
+        {personal ? (
+          <span className="rating-place">#{rating.me.rank} В СЕЗОНЕ</span>
+        ) : (
+          levelProgress
+        )}
       </div>
 
       <div className="rating-list-switch" aria-label="Вид рейтинга">
@@ -133,36 +177,24 @@ export function RatingScreen({ rating }: { rating: Rating | null }) {
         </motion.div>
       </AnimatePresence>
 
-      {(rating.invite_race.length > 0 || (rating.invite_race_me?.invited ?? 0) > 0) && (
-        <>
-          <div className="section-label">
-            <span>ГОНКА НЕДЕЛИ</span>
-            <small>ЗА ВЗНОСЫ ПРИГЛАШЁННЫХ</small>
-          </div>
-          <div className="invite-race" aria-label="Гонка приглашающих за неделю">
-            {rating.invite_race.map((entry) => (
-              <div key={entry.rank} className={`invite-race-row${entry.is_me ? ' is-me' : ''}`}>
-                <b>#{entry.rank}</b>
-                <span>
-                  {entry.is_me ? 'ТЫ' : entry.username ? `@${entry.username}` : entry.first_name}
-                  <small>{entry.invited > 0 ? ` · привёл ${entry.invited}` : ''}</small>
-                </span>
-                <strong>{formatGram(entry.earned_nano, 2)} GRAM</strong>
-              </div>
-            ))}
-            {rating.invite_race_me && !rating.invite_race.some((entry) => entry.is_me) && (
-              <div className="invite-race-row is-me">
-                <b>#{rating.invite_race_me.rank}</b>
-                <span>ТЫ</span>
-                <strong>{formatGram(rating.invite_race_me.earned_nano, 2)} GRAM</strong>
-              </div>
-            )}
-          </div>
-          <p className="invite-race-note">
-            Считаются только настоящие взносы приглашённых. Каждый понедельник в 00:00 МСК — с нуля.
-          </p>
-        </>
-      )}
+      {(rating.invite_race.length > 0 || (rating.invite_race_me?.invited ?? 0) > 0) &&
+        (personal ? (
+          <details className="rating-details">
+            <summary>
+              <span>ГОНКА НЕДЕЛИ</span>
+              <DisclosureIndicator />
+            </summary>
+            {raceList}
+          </details>
+        ) : (
+          <>
+            <div className="section-label">
+              <span>ГОНКА НЕДЕЛИ</span>
+              <small>ЗА ВЗНОСЫ ПРИГЛАШЁННЫХ</small>
+            </div>
+            {raceList}
+          </>
+        ))}
 
       <details className="rating-details rating-formula">
         <summary>
@@ -172,6 +204,7 @@ export function RatingScreen({ rating }: { rating: Rating | null }) {
           </span>
           <DisclosureIndicator />
         </summary>
+        {personal && levelProgress}
         <p className="rating-driver">
           {mainDriver
             ? `Главный фактор: ${driverLabels[mainDriver.code] ?? mainDriver.label} · +${mainDriver.contribution}`
@@ -227,6 +260,7 @@ function Metric({ value, label }: { value: number; label: string }) {
 }
 
 function RatingRow({ entry }: { entry: RatingEntry }) {
+  const personal = usePersonalSeason();
   return (
     <article className={entry.is_me ? 'is-me' : undefined}>
       <span className="rating-rank">{entry.rank}</span>
@@ -243,10 +277,16 @@ function RatingRow({ entry }: { entry: RatingEntry }) {
           {/* A rating in a money product gets asked one silent question —
               "сколько он поднял" — so the row answers it instead of counting
               bureaucratic proofs at people. */}
-          УРОВЕНЬ {levelLabels[entry.level]} ·{' '}
-          {entry.earned_nano > 0
-            ? `ПОЛУЧИЛ ${formatGram(entry.earned_nano, 2)} GRAM`
-            : 'ПОКА 0 GRAM'}
+          УРОВЕНЬ {levelLabels[entry.level]}
+          {!personal && (
+            <>
+              {' '}
+              ·{' '}
+              {entry.earned_nano > 0
+                ? `ПОЛУЧИЛ ${formatGram(entry.earned_nano, 2)} GRAM`
+                : 'ПОКА 0 GRAM'}
+            </>
+          )}
         </small>
       </div>
       <b>{entry.score}</b>

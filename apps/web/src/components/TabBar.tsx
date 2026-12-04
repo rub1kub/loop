@@ -7,6 +7,7 @@ import {
 } from '@phosphor-icons/react';
 
 import type { Tab } from '../types';
+import { usePersonalSeason } from '../season2/PilotChrome';
 
 const tabs = [
   { id: 'duel', label: 'DUEL', Icon: InfinityIcon },
@@ -17,6 +18,7 @@ const tabs = [
 ] satisfies { id: Tab; label: string; Icon: typeof Diamond }[];
 
 export function TabBar({ active, onChange }: { active: Tab; onChange: (tab: Tab) => void }) {
+  const personal = usePersonalSeason();
   return (
     <nav className="tab-bar" aria-label="Основная навигация">
       {tabs.map(({ id, label, Icon }) => {
@@ -29,7 +31,9 @@ export function TabBar({ active, onChange }: { active: Tab; onChange: (tab: Tab)
             aria-current={selected ? 'page' : undefined}
           >
             <Icon size={25} weight={selected ? 'regular' : 'thin'} aria-hidden="true" />
-            <span>{label}</span>
+            <span>
+              {personal && id === 'bank' ? 'ПИРАМИДА' : personal && id === 'duel' ? 'ДУЭЛИ' : label}
+            </span>
           </button>
         );
       })}

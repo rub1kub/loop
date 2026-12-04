@@ -4,36 +4,23 @@ import { setBackAction } from '../telegram';
 
 const steps = [
   [
-    'Знакомство',
-    'Это LOOP',
-    'Два режима: в Пирамиде ты управляешь своей позицией, в дуэли играешь против другого человека.',
-  ],
-  [
     'Пирамида',
-    'Что можно забрать?',
-    'Взносы наполняют общую банку, выводы её уменьшают. В пилоте из 10 игровых GRAM в банку попадут 9. Вывести их в кошелёк нельзя.',
+    'Тренировка без денег. Положишь 10 игровых GRAM — после комиссии сможешь забрать 9.',
   ],
   [
-    'Дуэли',
-    'За что платят в DUEL?',
-    'Оба игрока ставят реальные GRAM. Победитель получает банк за вычетом комиссии. Усиление меняет шанс, но не гарантирует победу. Проигравший теряет ставку.',
+    'Дуэль',
+    'Ставите поровну из своих кошельков. Победителю — обе ставки минус комиссия. Проигравший теряет свою.',
   ],
-  [
-    'Команда и рейтинг',
-    'Играй с друзьями',
-    'Собери команду и сравнивай очки в рейтинге. Очки — не деньги. Реферальные выплаты начисляются за подтверждённые взносы приглашённых. Твой процент — в Профиле.',
-  ],
-  [
-    'Кошелёк',
-    'Подключи свой кошелёк',
-    'Кошелёк попросит подтвердить адрес. Это подпись для входа, не перевод GRAM.',
-  ],
+  ['Кошелёк', 'Подтверди адрес. Деньги не спишутся.'],
 ] as const;
-export const tourKey = (id: string) => 'loop:s2:welcome:1:' + id;
+export const tourKey = (id: string) => 'loop:s2:welcome:2:' + id;
 export function tourProgress(id: string) {
   try {
     const s = localStorage.getItem(tourKey(id));
-    return s === 'done' ? 'done' : s && /^[0-4]$/.test(s) ? Number(s) : 0;
+    if (s !== null) return s === 'done' ? 'done' : /^[0-2]$/.test(s) ? Number(s) : 0;
+    const old = localStorage.getItem('loop:s2:welcome:1:' + id);
+    if (old === 'done') return 'done';
+    return old === '4' || old === '3' ? 2 : old === '2' ? 1 : 0;
   } catch {
     return 0;
   }
@@ -98,29 +85,27 @@ export function PilotWelcome({
     }
   }
   const last = page === steps.length - 1,
-    [tag, heading, detail] = steps[page];
+    [heading, detail] = steps[page];
   return (
     <main className="s2-welcome" aria-label="Знакомство с LOOP">
-      <header>
-        <span>{tag}</span>
-        <span>
-          {page + 1} / {steps.length}
-        </span>
-      </header>
-      <div className="s2-steps" aria-hidden="true">
+      <div
+        className="s2-steps"
+        role="progressbar"
+        aria-label="Знакомство"
+        aria-valuemin={1}
+        aria-valuemax={steps.length}
+        aria-valuenow={page + 1}
+      >
         {steps.map((s, i) => (
           <i key={s[0]} data-lit={i <= page} />
         ))}
       </div>
       <div className="s2-story">
-        <LoopMascot
-          mood={(['hello', 'think', 'ready', 'proud', 'watch'] as const)[page]}
-          className="s2-story-loop"
-        />
+        <LoopMascot mood={(['hello', 'ready', 'watch'] as const)[page]} className="s2-story-loop" />
         <h1 ref={title} tabIndex={-1}>
           {last && verified ? 'Кошелёк подключён' : heading}
         </h1>
-        <p>{last && verified ? 'Адрес подтверждён. Можно входить в LOOP.' : detail}</p>
+        {(!last || !verified) && <p>{detail}</p>}
       </div>
       <footer>
         {last ? (
@@ -138,7 +123,7 @@ export function PilotWelcome({
                 {waiting ? 'Проверяем кошелёк…' : 'Gram Wallet в Telegram'}
               </button>
               <button
-                className="secondary-button"
+                className="s2-skip"
                 disabled={waiting || opening}
                 onClick={() => void open(false)}
               >
@@ -146,7 +131,7 @@ export function PilotWelcome({
               </button>
               {(problem || error) && <p role="alert">{problem || error}</p>}
               <button className="s2-skip" onClick={done}>
-                Пока без кошелька
+                Войти без кошелька
               </button>
             </>
           )

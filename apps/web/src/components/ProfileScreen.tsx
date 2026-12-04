@@ -1,4 +1,4 @@
-import { PilotGuide } from '../season2/PilotChrome';
+import { PilotGuide, usePersonalSeason } from '../season2/PilotChrome';
 import {
   ArrowRight,
   ArrowSquareOut,
@@ -176,8 +176,51 @@ export function ProfileScreen({
 
   const recentBank = bankHistory.find((item) => item.proof_url);
   const recentDuel = duels.find((item) => item.settlement_proof_url);
+  const personal = usePersonalSeason();
   const displayedAvatarUrl = isMockTelegram() ? profile.user.photo_url : avatarUrl;
 
+  const stats = (
+    <div className="profile-summary" aria-label="Главная статистика LOOP">
+      <article>
+        <strong>{rating?.me.score ?? '—'}</strong>
+        <span>СЧЁТ LOOP</span>
+        <small>{rating ? `#${rating.me.rank} в сезоне` : 'обновляем данные'}</small>
+      </article>
+      <article>
+        <strong>{profile.bank.completed}</strong>
+        <span>BANK · ВЫПЛАЧЕНО</span>
+        <small>{profile.bank.active ? `${profile.bank.active} в работе` : 'нет активных'}</small>
+      </article>
+      <article>
+        <strong>{profile.duel.completed}</strong>
+        <span>DUEL</span>
+        <small>{profile.duel.active ? `${profile.duel.active} в работе` : 'нет активных'}</small>
+      </article>
+    </div>
+  );
+  const history = referral !== null && referral.history.length > 0 && (
+    <ul className="referral-feed">
+      {referral.history.slice(0, 8).map((entry) => (
+        <li key={`${entry.cause}-${entry.created_at}`}>
+          <span>
+            {entry.invitee_username
+              ? `@${entry.invitee_username}`
+              : (entry.invitee_first_name ?? 'Приглашённый')}
+            {entry.deposit_nano > 0
+              ? ` · взнос ${formatGram(entry.deposit_nano, 2)} GRAM`
+              : personal
+                ? ' · первое действие'
+                : ' · квалификация'}
+          </span>
+          <b>
+            {entry.reward_nano > 0
+              ? `+${formatGram(entry.reward_nano, 3)} GRAM`
+              : `+${entry.reward_points}`}
+          </b>
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <section className="screen profile-screen" aria-labelledby="profile-title">
       <header className="profile-identity">
@@ -212,36 +255,32 @@ export function ProfileScreen({
         </button>
       </header>
 
-      <div className="profile-summary" aria-label="Главная статистика LOOP">
-        <article>
-          <strong>{rating?.me.score ?? '—'}</strong>
-          <span>СЧЁТ LOOP</span>
-          <small>{rating ? `#${rating.me.rank} в сезоне` : 'обновляем данные'}</small>
-        </article>
-        <article>
-          <strong>{profile.bank.completed}</strong>
-          <span>BANK · ВЫПЛАЧЕНО</span>
-          <small>{profile.bank.active ? `${profile.bank.active} в работе` : 'нет активных'}</small>
-        </article>
-        <article>
-          <strong>{profile.duel.completed}</strong>
-          <span>DUEL</span>
-          <small>{profile.duel.active ? `${profile.duel.active} в работе` : 'нет активных'}</small>
-        </article>
-      </div>
+      {!personal && stats}
 
       <div className="section-label">
         {/* The referral reward history and the monthly LOOP score are two
             different counters. Showing both as "ОЧКОВ" next to СЧЁТ LOOP read
             as one metric, so friends are reported as friends. */}
-        <span>МОИ ЛЮДИ</span>
-        <small>ПОДТВЕРЖДЕНО: {referral?.qualified ?? 0}</small>
+        <span>{personal ? 'ЗА ПРИГЛАШЕНИЯ' : 'МОИ ЛЮДИ'}</span>
+        {!personal && <small>ПОДТВЕРЖДЕНО: {referral?.qualified ?? 0}</small>}
       </div>
       <div className="referral-earnings">
-        <strong>{formatGram(referral?.reward_nano ?? 0, 2)} GRAM</strong>
+        <strong>
+          {personal && !referral ? '—' : formatGram(referral?.reward_nano ?? 0, 2)} GRAM
+        </strong>
         <span>
-          заработано на {String((referral?.share_bps ?? 500) / 100).replace('.', ',')}% со взносов
-          приглашённых — навсегда
+          {personal ? (
+            referral ? (
+              `Тебе начисляется ${String(referral.share_bps / 100).replace('.', ',')}% со взносов друзей.`
+            ) : (
+              'Загружаем данные…'
+            )
+          ) : (
+            <>
+              заработано на {String((referral?.share_bps ?? 500) / 100).replace('.', ',')}% со
+              взносов приглашённых — навсегда
+            </>
+          )}
         </span>
         {referral?.pending_payout ? (
           <small>
@@ -317,33 +356,24 @@ export function ProfileScreen({
         </div>
         <PaperPlaneTilt aria-hidden="true" />
       </button>
-      {referral !== null && referral.history.length > 0 && (
-        <ul className="referral-feed">
-          {referral.history.slice(0, 8).map((entry) => (
-            <li key={`${entry.cause}-${entry.created_at}`}>
-              <span>
-                {entry.invitee_username
-                  ? `@${entry.invitee_username}`
-                  : (entry.invitee_first_name ?? 'Приглашённый')}
-                {entry.deposit_nano > 0
-                  ? ` · взнос ${formatGram(entry.deposit_nano, 2)} GRAM`
-                  : ' · квалификация'}
-              </span>
-              <b>
-                {entry.reward_nano > 0
-                  ? `+${formatGram(entry.reward_nano, 3)} GRAM`
-                  : `+${entry.reward_points}`}
-              </b>
-            </li>
-          ))}
-        </ul>
+      {personal ? (
+        <details className="profile-proof-details">
+          <summary>
+            <span>Моя статистика</span>
+            <DisclosureIndicator />
+          </summary>
+          {stats}
+          {history}
+        </details>
+      ) : (
+        history
       )}
 
       <details className="profile-proof-details">
         <summary>
           <span>
             <ShieldCheck aria-hidden="true" />
-            ПОДКЛЮЧЕНИЕ И ИСТОРИЯ
+            {personal ? 'Кошелёк и история' : 'ПОДКЛЮЧЕНИЕ И ИСТОРИЯ'}
           </span>
           <DisclosureIndicator />
         </summary>

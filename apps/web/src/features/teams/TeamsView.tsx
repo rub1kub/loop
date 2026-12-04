@@ -1,4 +1,4 @@
-import { PilotGuide } from '../../season2/PilotChrome';
+import { PilotGuide, usePersonalSeason } from '../../season2/PilotChrome';
 import {
   CaretDown,
   Check,
@@ -467,6 +467,7 @@ function TeamHome({
   onOpen: (team: TeamEntry | TeamDetail) => void;
   onShare: () => void;
 }) {
+  const personal = usePersonalSeason();
   const myTeam = overview.my_team;
   const rival = myTeam ? overview.leaderboard.find((team) => team.rank === myTeam.rank - 1) : null;
   return (
@@ -539,18 +540,30 @@ function TeamHome({
             <i />
             <i />
           </span>
-          <p className="eyebrow">КОМАНДНЫЙ ЗАЧЁТ</p>
-          <h2>
-            Одного видно.
-            <br />
-            Команду замечают.
-          </h2>
-          <p>Собирайтесь вместе и двигайтесь вверх каждую неделю.</p>
+          {personal ? (
+            <>
+              <h2>Играй в команде</h2>
+              <p>Взносы участников складываются в общий результат за неделю.</p>
+            </>
+          ) : (
+            <>
+              <p className="eyebrow">КОМАНДНЫЙ ЗАЧЁТ</p>
+              <h2>
+                Одного видно.
+                <br />
+                Команду замечают.
+              </h2>
+              <p>Собирайтесь вместе и двигайтесь вверх каждую неделю.</p>
+            </>
+          )}
           <div>
             <button className="primary-button" onClick={onSearch}>
               <UsersThree aria-hidden="true" /> НАЙТИ КОМАНДУ
             </button>
-            <button className="secondary-button" onClick={onCreate}>
+            <button
+              className={personal ? 'team-search-more' : 'secondary-button'}
+              onClick={onCreate}
+            >
               <Plus aria-hidden="true" /> СОЗДАТЬ СВОЮ
             </button>
           </div>
@@ -558,11 +571,11 @@ function TeamHome({
       )}
 
       <div className="section-label team-section-label">
-        <span>КОМАНДЫ СЕЙЧАС</span>
+        <span>{personal ? 'РЕЙТИНГ КОМАНД' : 'КОМАНДЫ СЕЙЧАС'}</span>
         <small>{overview.season.name}</small>
       </div>
       <TeamList entries={overview.leaderboard} onOpen={onOpen} />
-      {!myTeam && (
+      {!myTeam && !personal && (
         <button className="team-search-more" onClick={onSearch}>
           ПОКАЗАТЬ ВСЕ <MagnifyingGlass aria-hidden="true" />
         </button>
@@ -578,8 +591,13 @@ function TeamList({
   entries: TeamEntry[];
   onOpen: (team: TeamEntry) => void;
 }) {
+  const personal = usePersonalSeason();
   if (!entries.length) {
-    return <p className="team-list-empty">Пока тихо. Первая команда сразу станет первой.</p>;
+    return (
+      <p className="team-list-empty">
+        {personal ? 'Команд пока нет.' : 'Пока тихо. Первая команда сразу станет первой.'}
+      </p>
+    );
   }
   return (
     <div className="team-list">

@@ -53,13 +53,6 @@
   padding: calc(var(--safe-top) + 22px) max(20px, calc(var(--safe-right) + 12px))
     calc(var(--safe-bottom) + 20px) max(20px, calc(var(--safe-left) + 12px));
 }
-.s2-welcome header {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  font-weight: 750;
-  color: var(--muted);
-}
 .s2-steps {
   display: flex;
   gap: 5px;
@@ -117,6 +110,10 @@
   color: var(--muted);
   min-height: 44px;
 }
+[data-pilot-world] .disclosure-indicator .disclosure-open-label,
+[data-pilot-world] .disclosure-indicator .disclosure-close-label {
+  display: none;
+}
 .app-shell[data-pilot-world='duel'] {
   --accent: #ffbd91;
 }
@@ -167,10 +164,11 @@
 .s2-guide-actor {
   width: clamp(38px, 10vw, 54px);
 }
-.s2-guide span {
-  font-size: 10px;
-  font-weight: 750;
-  color: var(--accent);
+.rating-place {
+  display: block;
+  margin: 8px 0;
+  color: var(--muted);
+  font-weight: 650;
 }
 [data-pilot-world] .is-compact .s2-guide-actor {
   width: 32px;

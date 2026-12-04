@@ -96,10 +96,11 @@ export function TelegramPilot({ linked, connected, scope, restored, onConnect, a
   return (
     <section className="screen s2-personal">
       <header className="mode-header">
-        <p className="eyebrow">Сезон 2 · личный пилот</p>
         <h1>
           {calculator
-            ? 'Взнос'
+            ? has
+              ? 'Долить в банку'
+              : 'Положить в банку'
             : page === 'position' && verified
               ? 'Моя позиция'
               : page === 'sale' && verified
@@ -116,7 +117,7 @@ export function TelegramPilot({ linked, connected, scope, restored, onConnect, a
       </div>
       {calculator ? (
         <div className="s2-personal-actions">
-          <label htmlFor="s2-amount">Взнос, GRAM</label>
+          <label htmlFor="s2-amount">Сколько игровых GRAM?</label>
           <input
             id="s2-amount"
             inputMode="decimal"
@@ -129,18 +130,17 @@ export function TelegramPilot({ linked, connected, scope, restored, onConnect, a
               'От 0,01 до 1 000 GRAM'
             ) : (
               <>
-                Комиссия 10% · {exactAmount(fee)} GRAM
-                <br />В банку · {exactAmount(gross - fee)} GRAM
+                В банку попадёт {exactAmount(gross - fee)} GRAM. Комиссия — {exactAmount(fee)} GRAM
+                (10%).
               </>
             )}
           </div>
-          <small>Игровые GRAM · без списания с кошелька</small>
           <button
             className="primary-button"
             disabled={fee === null || closed(pool, Date.now())}
             onClick={enter}
           >
-            Подтвердить
+            {has ? 'Долить' : 'Положить'}
           </button>
         </div>
       ) : verified && page === 'position' && has ? (
@@ -159,7 +159,7 @@ export function TelegramPilot({ linked, connected, scope, restored, onConnect, a
         </div>
       ) : verified && page === 'sale' && has ? (
         <div className="s2-personal-actions">
-          <label htmlFor="s2-share">Доля · {percent}%</label>
+          <label htmlFor="s2-share">Сколько забрать? {percent}%</label>
           <input
             id="s2-share"
             type="range"
@@ -170,24 +170,25 @@ export function TelegramPilot({ linked, connected, scope, restored, onConnect, a
           />
           <strong>{exactAmount(proceeds(pool, shares))} игр. GRAM</strong>
           <button className="primary-button" onClick={take} disabled={!shares}>
-            Подтвердить
+            Забрать {exactAmount(proceeds(pool, shares))} игр. GRAM
           </button>
         </div>
       ) : (
         <div className="s2-personal-actions">
           <p role="status">
             {verified
-              ? receipt || 'Кошелёк подключён'
+              ? receipt ||
+                (has ? 'Здесь только игровые GRAM.' : 'Попробуй на игровых GRAM, без денег.')
               : verifying
                 ? 'Проверяем кошелёк…'
-                : 'Подключи свой TON-кошелёк'}
+                : 'Подключи кошелёк, чтобы попробовать. Настоящие GRAM не нужны.'}
           </p>
           <button
             className="primary-button"
             disabled={verifying}
             onClick={verified ? () => go(has ? 'position' : 'calculator') : onConnect}
           >
-            {verified ? (has ? 'Моя позиция' : 'Войти в пилот') : 'Подключить кошелёк'}
+            {verified ? (has ? 'Моя позиция' : 'Положить в банку') : 'Подключить кошелёк'}
           </button>
           {verified && has && !closed(pool, Date.now()) && (
             <button className="s2-personal-archive" onClick={() => go('calculator')}>
@@ -195,7 +196,7 @@ export function TelegramPilot({ linked, connected, scope, restored, onConnect, a
             </button>
           )}
           <button className="s2-personal-archive" onClick={() => go('archive')}>
-            Сезон 1
+            Архив первого сезона
           </button>
         </div>
       )}

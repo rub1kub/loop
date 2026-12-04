@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { RatingScreen } from '../features/rating/RatingScreen';
+import { PersonalSeason } from '../season2/PilotChrome';
 import type { Rating } from '../types';
 
 const me = {
@@ -48,6 +49,24 @@ const rating: Rating = {
 
 describe('RatingScreen', () => {
   afterEach(cleanup);
+
+  it('only folds the level into details in the personal pilot', () => {
+    const app = render(
+      <PersonalSeason.Provider value={true}>
+        <RatingScreen rating={rating} />
+      </PersonalSeason.Provider>,
+    );
+    expect(screen.getByText('ТВОИ ОЧКИ')).toBeVisible();
+    expect(screen.getByText('#7 В СЕЗОНЕ')).toBeVisible();
+    expect(screen.getByText('315 ДО УРОВНЯ LOOP')).not.toBeVisible();
+    app.rerender(
+      <PersonalSeason.Provider value={false}>
+        <RatingScreen rating={rating} />
+      </PersonalSeason.Provider>,
+    );
+    expect(screen.getByText('ТВОЙ СЧЁТ LOOP')).toBeVisible();
+    expect(screen.getByText('315 ДО УРОВНЯ LOOP')).toBeVisible();
+  });
 
   it('keeps the score and next level visible while hiding explanations', () => {
     render(<RatingScreen rating={rating} />);
