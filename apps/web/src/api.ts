@@ -526,7 +526,7 @@ export const api = {
   async verifyWallet(input: {
     address: string;
     network: number;
-    publicKey: string;
+    publicKey?: string;
     proof: unknown;
   }): Promise<Wallet> {
     return await request('/wallet/verify', { method: 'POST', body: JSON.stringify(input) });

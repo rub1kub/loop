@@ -1,0 +1,246 @@
+/* Only the neutral loading mark precedes authentication. Game surfaces are profile-scoped. */
+.loader.s2-loading,
+.s2-welcome,
+.app-shell[data-pilot-world] {
+  --bg: #211d25;
+  --surface: #302936;
+  --surface-active: #3c3243;
+  --ink: #fff5e3;
+  --line: #504554;
+  --muted: #c0b5c5;
+  --accent: #ceb0ff;
+  color: var(--ink);
+  background: var(--bg);
+}
+.loader.s2-loading {
+  text-align: center;
+  align-content: center;
+  justify-items: center;
+}
+.s2-loading strong {
+  display: block;
+  font-size: clamp(28px, 6vw, 42px);
+  letter-spacing: -0.08em;
+}
+.s2-arrival {
+  width: clamp(82px, 20vw, 118px);
+}
+.s2-loading i {
+  display: block;
+  margin: 10px auto 0;
+  width: 30px;
+  height: 4px;
+  background: var(--accent);
+  border-radius: 8px;
+  animation: s2-pulse 1.15s ease-in-out infinite alternate;
+}
+@keyframes s2-pulse {
+  to {
+    transform: scaleX(0.45);
+    opacity: 0.45;
+  }
+}
+.s2-welcome {
+  width: min(100%, 430px);
+  min-height: min(100%, 932px);
+  height: min(var(--loop-stable-height, 100dvh), 932px);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  box-sizing: border-box;
+  gap: 14px;
+  padding: calc(var(--safe-top) + 22px) max(20px, calc(var(--safe-right) + 12px))
+    calc(var(--safe-bottom) + 20px) max(20px, calc(var(--safe-left) + 12px));
+}
+.s2-welcome header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--muted);
+}
+.s2-steps {
+  display: flex;
+  gap: 5px;
+}
+.s2-steps i {
+  flex: 1;
+  height: 5px;
+  border-radius: 4px;
+  background: var(--line);
+}
+.s2-steps i[data-lit='true'] {
+  background: var(--accent);
+}
+.s2-story {
+  margin: auto 0;
+  text-align: center;
+  padding: 12px 0;
+}
+.s2-story-loop {
+  width: clamp(70px, 16dvh, 140px);
+}
+.s2-story h1 {
+  margin: 14px 0 10px;
+  font-size: clamp(26px, 8vw, 40px);
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+  outline: none;
+}
+.s2-story p {
+  margin: 0 auto;
+  max-width: 31ch;
+  font-size: clamp(15px, 4vw, 18px);
+  line-height: 1.45;
+  color: var(--muted);
+}
+.s2-welcome footer {
+  display: grid;
+  gap: 8px;
+}
+.s2-welcome footer [role='alert'] {
+  color: #ffceaf;
+  font-size: 14px;
+}
+.s2-welcome .primary-button,
+.app-shell[data-pilot-world] .primary-button {
+  color: #251f2a;
+  background: var(--accent);
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--accent), #302036 40%);
+}
+.s2-skip {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  min-height: 44px;
+}
+.app-shell[data-pilot-world='duel'] {
+  --accent: #ffbd91;
+}
+.app-shell[data-pilot-world='rating'] {
+  --accent: #f4d57c;
+}
+.app-shell[data-pilot-world='teams'] {
+  --accent: #9ce3c8;
+}
+.app-shell[data-pilot-world='profile'] {
+  --accent: #accfff;
+}
+.app-shell[data-pilot-world] .screen:not(.s2-personal) {
+  background: var(--bg);
+}
+[data-pilot-world] .tab-bar {
+  background: #29232e;
+  border-top: 1px solid var(--line);
+}
+[data-pilot-world] .tab-bar button.active {
+  color: var(--accent);
+}
+[data-pilot-world] .tab-bar .bank-home-tab svg {
+  background: #ceafff;
+  color: #392847;
+  border-color: #ceafff;
+}
+[data-pilot-world] .eyebrow {
+  color: var(--accent);
+}
+[data-pilot-world] :is(.mode-header, .profile-identity):has(.s2-guide) {
+  display: grid;
+  align-items: center;
+  text-align: left;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+}
+[data-pilot-world] .mode-header:has(.s2-guide) > :not(.s2-guide) {
+  grid-column: 1;
+}
+.s2-guide {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.s2-guide-actor {
+  width: clamp(38px, 10vw, 54px);
+}
+.s2-guide span {
+  font-size: 10px;
+  font-weight: 750;
+  color: var(--accent);
+}
+[data-pilot-world] .is-compact .s2-guide-actor {
+  width: 32px;
+}
+[data-pilot-world] .duel-orbit-mine {
+  stroke: var(--accent);
+}
+[data-pilot-world='duel'] .duel-orbit.is-setup .duel-orbit-stage {
+  width: min(39vw, 18dvh, 156px);
+}
+[data-pilot-world='duel'] .duel-orbit.is-setup + .duel-form {
+  margin-top: 8px;
+}
+[data-pilot-world] .duel-form {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+}
+[data-pilot-world] .rating-score,
+[data-pilot-world] .my-team-card,
+[data-pilot-world] .team-detail-hero {
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 20px 16px;
+  background: var(--surface);
+}
+[data-pilot-world] .rating-score > strong,
+[data-pilot-world] .team-detail-hero > strong {
+  color: var(--accent);
+}
+[data-pilot-world] .profile-identity:has(.s2-guide) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 16px 12px;
+  border-radius: 22px;
+  background: var(--surface);
+}
+[data-pilot-world] .profile-identity .s2-guide {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: start;
+  pointer-events: none;
+}
+[data-pilot-world] .profile-identity .s2-guide-actor {
+  width: 32px;
+}
+[data-pilot-world] .profile-identity > .round-icon-button {
+  grid-column: 3;
+  grid-row: 2;
+}
+[data-pilot-world] .profile-identity > .avatar {
+  grid-row: 1 / span 2;
+}
+[data-pilot-world] .profile-identity > div:not(.s2-guide, .avatar) {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  overflow-wrap: anywhere;
+}
+[data-pilot-world] .profile-row {
+  border-radius: 16px;
+  background: var(--surface);
+}
+[data-pilot-world] .sheet,
+[data-pilot-world] .result-sheet {
+  background: var(--surface);
+}
+@media (prefers-reduced-motion: reduce) {
+  .s2-loading i {
+    animation: none;
+  }
+}

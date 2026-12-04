@@ -1,3 +1,4 @@
+import { PilotGuide } from '../../season2/PilotChrome';
 import {
   ArrowSquareOut,
   PaperPlaneTilt,
@@ -1119,6 +1120,7 @@ export function DuelScreen({
       <header className={`mode-header${status === 'idle' ? '' : ' is-compact'}`}>
         {status === 'idle' && <p className="eyebrow">ИГРА 1 НА 1</p>}
         <h1 id="duel-title">DUEL</h1>
+        <PilotGuide world="duel" />
       </header>
 
       {liveEyebrow && <p className="duel-live-eyebrow">{liveEyebrow}</p>}

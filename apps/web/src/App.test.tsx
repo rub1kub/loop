@@ -153,6 +153,7 @@ describe('App wallet restoration', () => {
   });
 
   it('opens the personal pyramid on ordinary launch only for the enabled profile', async () => {
+    localStorage.setItem('loop:s2:welcome:1:user-id', 'done');
     walletState.current.account.address = store.state.profile.wallet.address;
     const mounted = render(<App />);
     expect(screen.getByText('BANK')).toBeTruthy();

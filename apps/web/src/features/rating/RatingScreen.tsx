@@ -1,3 +1,4 @@
+import { PilotGuide } from '../../season2/PilotChrome';
 import { CheckCircle, ShieldCheck, UsersThree } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { formatGram } from '../../ton';
@@ -37,6 +38,7 @@ export function RatingScreen({ rating }: { rating: Rating | null }) {
         <header className="mode-header">
           <p className="eyebrow">ПОДТВЕРЖДЁННАЯ РЕПУТАЦИЯ</p>
           <h1 id="rating-title">РЕЙТИНГ</h1>
+          <PilotGuide world="rating" />
         </header>
         <div className="rating-unavailable">
           <span className="waiting-ring" aria-hidden="true" />
@@ -69,6 +71,7 @@ export function RatingScreen({ rating }: { rating: Rating | null }) {
       <header className="mode-header">
         <p className="eyebrow">СЕЗОН · {rating.season_name}</p>
         <h1 id="rating-title">РЕЙТИНГ</h1>
+        <PilotGuide world="rating" />
       </header>
 
       <div className="rating-score">

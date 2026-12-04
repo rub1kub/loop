@@ -13,7 +13,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <TonConnectUIProvider
       manifestUrl={manifestUrl}
-      actionsConfiguration={{ twaReturnUrl: window.location.href as `${string}://${string}` }}
+      actionsConfiguration={{ twaReturnUrl: 'https://t.me/getloopbot?startapp' }}
     >
       <MotionConfig reducedMotion="user">
         <App />

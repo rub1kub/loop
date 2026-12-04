@@ -602,11 +602,13 @@ export const useLoopStore = create<LoopState>((set, get) => ({
         const empty = mockScreen === 'bank-empty';
         set({
           profile:
-            mockScreen?.startsWith('teams') ||
-            mockScreen === 'bank-wave' ||
-            mockScreen === 'bank-closed'
-              ? { ...demoProfile, announcement: null }
-              : demoProfile,
+            import.meta.env.DEV && mockScreen === 'personal-pilot'
+              ? { ...demoProfile, season2_pilot: true, announcement: null }
+              : mockScreen?.startsWith('teams') ||
+                  mockScreen === 'bank-wave' ||
+                  mockScreen === 'bank-closed'
+                ? { ...demoProfile, announcement: null }
+                : demoProfile,
           bankPosition: empty ? null : demoBank,
           bankPulse: demoBankPulse,
           bankHistory: empty ? [] : [demoBank],
@@ -683,7 +685,9 @@ export const useLoopStore = create<LoopState>((set, get) => ({
         loading: false,
         activeTab: opensDuel ? 'duel' : opensTeam ? 'teams' : 'bank',
         showOnboarding:
-          !profile.season2_pilot && profile.user.onboarding_enabled && !profile.user.onboarding_seen,
+          !profile.season2_pilot &&
+          profile.user.onboarding_enabled &&
+          !profile.user.onboarding_seen,
       });
     } catch (error) {
       set({

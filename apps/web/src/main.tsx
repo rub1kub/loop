@@ -35,6 +35,14 @@ const surface = resolveWebSurface({
 if (surface === 'control') {
   void loadStylesheet(controlStylesUrl, surface).then(() => import('./control/bootstrap'));
 } else if (surface === 'mini-app') {
+  const splash = document.createElement('main');
+  splash.className = 'loader s2-loading';
+  splash.setAttribute('role', 'status');
+  splash.setAttribute('aria-label', 'LOOP загружается');
+  const brand = document.createElement('strong');
+  brand.textContent = 'LOOP';
+  splash.append(brand);
+  document.getElementById('root')?.replaceChildren(splash);
   void Promise.all([
     loadStylesheet(miniAppStylesUrl, surface),
     loadStylesheet(pixelStylesUrl, 'mini-app-pixels').then(
@@ -45,7 +53,15 @@ if (surface === 'control') {
         document.documentElement.dataset.loopPixelStyles = 'unavailable';
       },
     ),
-  ]).then(() => import('./bootstrap'));
+  ])
+    .then(() => import('./bootstrap'))
+    .catch(() => {
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = 'Не удалось открыть LOOP · Повторить';
+      retry.onclick = () => window.location.reload();
+      splash.replaceChildren(retry);
+    });
 } else {
   void loadStylesheet(landingStylesUrl, surface).then(() => import('./landing/bootstrap'));
 }

@@ -325,3 +325,7 @@ knowledge base rather than this journal.
   pending and the public result stays honest until the indexer sees the proof.
 - API, migration, notification and frontend regression tests pass. The supplied Playwright game
   client shows a compact teaser and a clean separate rules sheet with no console errors.
+# Personal S2 Telegram journey
+
+Updated all five player tabs, first paint, account-scoped walkthrough and native Telegram
+wallet picker. BANK points and mainnet DUEL stakes stay distinct; a wallet prompt is not a payment.

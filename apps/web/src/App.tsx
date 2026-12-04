@@ -3,6 +3,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { TelegramPilot } from './season2/TelegramPilot';
+import { PilotWelcome, tourProgress } from './season2/PilotWelcome';
+import { PersonalSeason } from './season2/PilotChrome';
 import { api } from './api';
 import { InlineDuelPreview } from './components/InlineDuelPreview';
 import { humanError } from './errors';
@@ -41,6 +43,8 @@ export default function App() {
   const [tonConnectUI] = useTonConnectUI();
   const [proofEpoch, setProofEpoch] = useState(0);
   const [pixelOpen, setPixelOpen] = useState(false);
+  const [tourFinished, setTourFinished] = useState('');
+  const [challengeFor, setChallengeFor] = useState('');
   const profileUserId = state.profile?.user.id ?? null;
   const verificationInFlight = useRef<string | null>(null);
   const staleSessionHandled = useRef<string | null>(null);
@@ -80,6 +84,7 @@ export default function App() {
   // and immediately after a verification fails.
   useEffect(() => {
     if (state.loading || !profileUserId || isMockTelegram()) return;
+    setChallengeFor('');
     let alive = true;
     let renewal = 0;
     let first = true;
@@ -97,6 +102,7 @@ export default function App() {
             state: 'ready',
             value: { tonProof: payload },
           });
+          setChallengeFor(profileUserId);
           // Well before the edge, and never a busy loop: an absent or unparsable
           // expiry must not become setTimeout(0) and hammer the server.
           const remaining = new Date(expires_at).getTime() - Date.now();
@@ -129,7 +135,7 @@ export default function App() {
     }
     const sessionKey = `${wallet.account.chain}:${wallet.account.address}`;
     const proof = wallet.connectItems?.tonProof;
-    if (!proof || !('proof' in proof) || !wallet.account.publicKey) {
+    if (!proof || !('proof' in proof)) {
       // TON Connect restores its session from this browser's localStorage.
       // A restored session has no fresh ton_proof and may point at a wallet
       // that used to belong to this profile. It must never reach a money flow.
@@ -243,6 +249,38 @@ export default function App() {
   }
 
   if (!state.profile) return null;
+  const personal =
+    state.profile.season2_pilot === true && (!isMockTelegram() || import.meta.env.DEV);
+  const uid = state.profile.user.id;
+  if (
+    personal &&
+    (state.showOnboarding ||
+      (state.activeTab === 'bank' && tourFinished !== uid && tourProgress(uid) !== 'done'))
+  ) {
+    const verified =
+      connectionRestored && sameWalletConnection(state.profile.wallet, wallet?.account);
+    return (
+      <PilotWelcome
+        key={uid}
+        id={uid}
+        replay={state.showOnboarding}
+        verified={verified}
+        waiting={
+          !connectionRestored ||
+          Boolean(wallet && !verified) ||
+          (!isMockTelegram() && challengeFor !== uid)
+        }
+        error={state.error}
+        connect={(native) =>
+          native ? tonConnectUI.openSingleWalletModal('telegram') : tonConnectUI.openModal()
+        }
+        finish={() => {
+          setTourFinished(uid);
+          void state.finishOnboarding();
+        }}
+      />
+    );
+  }
   if (state.showOnboarding)
     return (
       <Onboarding initialPage={state.onboardingPage} onDone={() => void state.finishOnboarding()} />
@@ -260,28 +298,25 @@ export default function App() {
     />
   );
   const screen = {
-    bank:
-      state.profile.season2_pilot && !isMockTelegram() ? (
-        <TelegramPilot
-          key={state.profile.user.id + ':' + state.profile.wallet?.verified_at}
-          scope={state.profile.user.id + ':' + state.profile.wallet?.verified_at}
-          linked={state.profile.wallet}
-          connected={wallet?.account ?? null}
-          restored={connectionRestored}
-          onConnect={() =>
-            void tonConnectUI
-              .openModal()
-              .catch((e: unknown) =>
-                setError(
-                  humanError(e, 'Не удалось открыть кошелёк') ?? 'Не удалось открыть кошелёк',
-                ),
-              )
-          }
-          archive={legacyBank}
-        />
-      ) : (
-        legacyBank
-      ),
+    bank: personal ? (
+      <TelegramPilot
+        key={state.profile.user.id + ':' + state.profile.wallet?.verified_at}
+        scope={state.profile.user.id + ':' + state.profile.wallet?.verified_at}
+        linked={state.profile.wallet}
+        connected={wallet?.account ?? null}
+        restored={connectionRestored}
+        onConnect={() =>
+          void tonConnectUI
+            .openModal()
+            .catch((e: unknown) =>
+              setError(humanError(e, 'Не удалось открыть кошелёк') ?? 'Не удалось открыть кошелёк'),
+            )
+        }
+        archive={legacyBank}
+      />
+    ) : (
+      legacyBank
+    ),
     duel: (
       <DuelScreen
         profile={state.profile}
@@ -322,73 +357,75 @@ export default function App() {
   }[state.activeTab];
 
   return (
-    <main className="app-shell">
-      {document.documentElement.dataset.loopPixelStyles !== 'unavailable' && (
-        <PixelBoundary onClose={() => setPixelOpen(false)}>
-          <PixelExperience
-            userId={state.profile.user.id}
-            open={pixelOpen}
-            onOpenChange={setPixelOpen}
-            blocked={state.results.some((card) => card.seen_at === null)}
-          />
-        </PixelBoundary>
-      )}
-      {state.profile?.announcement && <Announcement data={state.profile.announcement} />}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={state.activeTab}
-          className="screen-stage"
-          inert={pixelOpen}
-          initial={{ opacity: 0, x: 8, scale: 0.995 }}
-          animate={{ opacity: 1, x: 0, scale: 1 }}
-          exit={{ opacity: 0, x: -5, scale: 0.995 }}
-          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-        >
-          {screen}
-        </motion.div>
-      </AnimatePresence>
-
-      <Celebration />
-      {!pixelOpen && (
-        <TabBar
-          active={state.activeTab}
-          onChange={(tab) => {
-            haptic('selection');
-            state.setTab(tab);
-          }}
-        />
-      )}
-
-      <AnimatePresence>
-        {state.results.find((card) => card.seen_at === null) && (
-          <ResultSheet
-            key={state.results.find((card) => card.seen_at === null)!.id}
-            card={state.results.find((card) => card.seen_at === null)!}
-            onClose={async () => {
-              const active = state.results.find((card) => card.seen_at === null);
-              if (!active) return;
-              // Closed is closed. The dismissal is stored locally and the call
-              // retries on its own, so a failed request is ours to worry about.
-              await state.markResultSeen(active.id).catch(() => undefined);
-            }}
-            onError={(message) => state.setError(message)}
-          />
+    <PersonalSeason.Provider value={personal}>
+      <main className="app-shell" data-pilot-world={personal ? state.activeTab : undefined}>
+        {document.documentElement.dataset.loopPixelStyles !== 'unavailable' && (
+          <PixelBoundary onClose={() => setPixelOpen(false)}>
+            <PixelExperience
+              userId={state.profile.user.id}
+              open={pixelOpen}
+              onOpenChange={setPixelOpen}
+              blocked={state.results.some((card) => card.seen_at === null)}
+            />
+          </PixelBoundary>
         )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {state.error && (
-          <motion.button
-            className="toast"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-            onClick={() => state.setError(null)}
+        {state.profile?.announcement && <Announcement data={state.profile.announcement} />}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={state.activeTab}
+            className="screen-stage"
+            inert={pixelOpen}
+            initial={{ opacity: 0, x: 8, scale: 0.995 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: -5, scale: 0.995 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           >
-            {state.error}
-          </motion.button>
+            {screen}
+          </motion.div>
+        </AnimatePresence>
+
+        <Celebration />
+        {!pixelOpen && (
+          <TabBar
+            active={state.activeTab}
+            onChange={(tab) => {
+              haptic('selection');
+              state.setTab(tab);
+            }}
+          />
         )}
-      </AnimatePresence>
-    </main>
+
+        <AnimatePresence>
+          {state.results.find((card) => card.seen_at === null) && (
+            <ResultSheet
+              key={state.results.find((card) => card.seen_at === null)!.id}
+              card={state.results.find((card) => card.seen_at === null)!}
+              onClose={async () => {
+                const active = state.results.find((card) => card.seen_at === null);
+                if (!active) return;
+                // Closed is closed. The dismissal is stored locally and the call
+                // retries on its own, so a failed request is ours to worry about.
+                await state.markResultSeen(active.id).catch(() => undefined);
+              }}
+              onError={(message) => state.setError(message)}
+            />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {state.error && (
+            <motion.button
+              className="toast"
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 20 }}
+              onClick={() => state.setError(null)}
+            >
+              {state.error}
+            </motion.button>
+          )}
+        </AnimatePresence>
+      </main>
+    </PersonalSeason.Provider>
   );
 }

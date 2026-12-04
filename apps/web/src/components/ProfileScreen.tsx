@@ -1,3 +1,4 @@
+import { PilotGuide } from '../season2/PilotChrome';
 import {
   ArrowRight,
   ArrowSquareOut,
@@ -180,6 +181,7 @@ export function ProfileScreen({
   return (
     <section className="screen profile-screen" aria-labelledby="profile-title">
       <header className="profile-identity">
+        <PilotGuide world="profile" />
         {displayedAvatarUrl ? (
           <img
             className="avatar"

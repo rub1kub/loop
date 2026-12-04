@@ -1,3 +1,4 @@
+import { PilotGuide } from '../../season2/PilotChrome';
 import {
   CaretDown,
   Check,
@@ -266,6 +267,7 @@ export function TeamsView({
         <header className="mode-header">
           <p className="eyebrow">СЕЗОН · ОБНОВЛЯЕТСЯ</p>
           <h1>КОМАНДЫ</h1>
+          <PilotGuide world="teams" />
         </header>
         <div className="teams-unavailable">
           <span className="waiting-ring" aria-hidden="true" />
@@ -389,6 +391,7 @@ export function TeamsView({
             <header className="mode-header">
               <p className="eyebrow">СЕЗОН · {overview.season.name}</p>
               <h1>КОМАНДЫ</h1>
+              <PilotGuide world="teams" />
             </header>
             <TeamHome
               overview={effectiveOverview ?? overview}

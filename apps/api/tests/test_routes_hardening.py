@@ -435,6 +435,8 @@ def test_public_security_headers_use_values_browsers_honor() -> None:
         part.split(" ", 1)[0]: part.split(" ", 1)[-1] for part in parts if part
     }
     assert policy["default-src"] == "'self'"
+    assert "https://tonbridge.telegram.org" in policy["connect-src"].split()
+    assert "https://*.telegram.org" not in policy["connect-src"].split()
     assert policy["object-src"] == "'none'"
     assert policy["base-uri"] == "'none'"
     assert policy["frame-ancestors"] == "https://web.telegram.org https://*.telegram.org"
@@ -588,8 +590,9 @@ async def test_a_wallet_held_by_a_live_position_says_so(app, client, monkeypatch
     assert any("Ѐ" <= character <= "ӿ" for character in detail)
 
 
+@pytest.mark.parametrize("with_hint", [True, False])
 async def test_wallet_public_key_hint_does_not_override_the_authoritative_key(
-    app, client, monkeypatch
+    app, client, monkeypatch, with_hint
 ) -> None:
     settings = get_settings()
     address = "0:" + "e3" * 32
@@ -615,7 +618,7 @@ async def test_wallet_public_key_hint_does_not_override_the_authoritative_key(
             "address": address,
             "network": settings.ton_network_id,
             # Deliberately differs from the authoritative on-chain key.
-            "publicKey": "d4" * 32,
+            **({"publicKey": "d4" * 32} if with_hint else {}),
             "proof": {
                 "timestamp": int(datetime.now(UTC).timestamp()),
                 "domain": {"lengthBytes": 9, "value": "loop.test"},

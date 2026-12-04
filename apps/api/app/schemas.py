@@ -69,12 +69,14 @@ class TonProof(BaseModel):
 class WalletVerifyRequest(BaseModel):
     address: str = Field(min_length=66, max_length=68)
     network: int
-    public_key: str = Field(alias="publicKey", min_length=64, max_length=64)
+    public_key: str | None = Field(default=None, alias="publicKey", min_length=64, max_length=64)
     proof: TonProof
 
     @field_validator("public_key")
     @classmethod
-    def valid_public_key(cls, value: str) -> str:
+    def valid_public_key(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
         int(value, 16)
         return value.lower()
 

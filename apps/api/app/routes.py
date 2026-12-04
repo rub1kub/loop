@@ -454,7 +454,9 @@ async def wallet_verify(
         )
     try:
         onchain_key = await request.app.state.ton_client.get_wallet_public_key(body.address)
-        if not secrets.compare_digest(onchain_key.lower(), body.public_key.lower()):
+        if body.public_key is not None and not secrets.compare_digest(
+            onchain_key.lower(), body.public_key.lower()
+        ):
             # `publicKey` in the TON Connect account reply is an untrusted
             # compatibility hint. The key returned by the wallet contract is
             # authoritative, and the proof below still has to verify against
