@@ -5,7 +5,15 @@ const telegramSdkUrl = '/telegram-web-app.js';
 const telegramSdkFallbackUrl = 'https://telegram.org/js/telegram-web-app.js?63';
 const telegramSdkTimeoutMs = 6000;
 const immersiveTelegramPlatforms = new Set(['android', 'android_x', 'ios']);
-const telegramChromeColor = '#000000';
+type ShellMode = 'legacy' | 'launch' | 'pilot' | 'canvas';
+let shellMode: ShellMode = 'legacy';
+const palettes = {
+  legacy: ['#000000', '#000000'],
+  launch: ['#211d25', '#211d25'],
+  pilot: ['#211d25', '#29232e'],
+  canvas: ['#000000', '#000000'],
+} as const;
+const prepared = new WeakSet<TelegramWebApp>();
 const hapticsStorageKey = 'loop-haptics-enabled';
 const seenDuelStorageKey = 'loop-duel-seen';
 const presentationGuardsInstalled = new WeakSet<TelegramWebApp>();
@@ -62,9 +70,36 @@ export function prefersTelegramFullscreen(platform: string | undefined): boolean
 }
 
 function applyTelegramChrome(app: TelegramWebApp): void {
-  app.setHeaderColor?.(telegramChromeColor);
-  app.setBackgroundColor?.(telegramChromeColor);
-  app.setBottomBarColor?.(telegramChromeColor);
+  const [page, nav] = palettes[shellMode];
+  // SDK shims sometimes expose a method that the host itself cannot execute.
+  const supports = (version: string) => !app.isVersionAtLeast || app.isVersionAtLeast(version);
+  try {
+    if (supports('6.1')) app.setHeaderColor?.(supports('6.9') ? page : 'bg_color');
+  } catch {
+    /* old bridge */
+  }
+  try {
+    if (supports('6.1')) app.setBackgroundColor?.(page);
+  } catch {
+    /* old bridge */
+  }
+  try {
+    if (supports('7.10')) app.setBottomBarColor?.(nav);
+  } catch {
+    /* old bridge */
+  }
+}
+
+export function setTelegramShell(mode: ShellMode): void {
+  shellMode = mode;
+  const root = document.documentElement;
+  root.dataset.loopShell = mode;
+  const [page, nav] = palettes[mode];
+  root.style.setProperty('--loop-shell-page', page);
+  root.style.setProperty('--loop-shell-nav', nav);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', page);
+  const app = telegram();
+  if (app) applyTelegramChrome(app);
 }
 
 function applyTelegramLaunchMode(app: TelegramWebApp): void {
@@ -87,29 +122,36 @@ function installTelegramPresentationGuards(app: TelegramWebApp): void {
   if (presentationGuardsInstalled.has(app)) return;
   presentationGuardsInstalled.add(app);
 
-  const keepChromeBlack = () => applyTelegramChrome(app);
+  const keepChrome = () => applyTelegramChrome(app);
   const keepDesktopFullsize = () => {
     applyTelegramChrome(app);
     if (!prefersTelegramFullscreen(app.platform) && !app.isFullscreen) app.expand?.();
   };
 
-  app.onEvent?.('themeChanged', keepChromeBlack);
-  app.onEvent?.('activated', keepChromeBlack);
+  app.onEvent?.('themeChanged', keepChrome);
+  app.onEvent?.('activated', keepChrome);
   app.onEvent?.('fullscreenChanged', keepDesktopFullsize);
+}
+
+export function prepareTelegramPresentation(): void {
+  const app = telegram();
+  if (!app || prepared.has(app)) return;
+  prepared.add(app);
+  applyTelegramChrome(app);
+  installTelegramPresentationGuards(app);
+  applyTelegramLaunchMode(app);
 }
 
 export function initializeTelegram(): boolean {
   if (isMockTelegram()) return true;
   const app = telegram();
   if (!app) return false;
-  applyTelegramChrome(app);
+  prepareTelegramPresentation();
   app.MainButton?.hide();
   app.disableVerticalSwipes?.();
   app.enableClosingConfirmation?.();
   app.ready?.();
-  installTelegramPresentationGuards(app);
-  applyTelegramLaunchMode(app);
-  // Telegram can restore its chrome theme during ready(); apply LOOP's monochrome chrome once more.
+  // Telegram may restore its native theme during ready().
   applyTelegramChrome(app);
   return true;
 }

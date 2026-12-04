@@ -9,6 +9,8 @@
   --line: #504554;
   --muted: #c0b5c5;
   --accent: #ceb0ff;
+  height: var(--loop-stable-height, var(--tg-viewport-stable-height, 100dvh));
+  max-height: none;
   color: var(--ink);
   background: var(--bg);
 }
@@ -42,8 +44,6 @@
 }
 .s2-welcome {
   width: min(100%, 430px);
-  min-height: min(100%, 932px);
-  height: min(var(--loop-stable-height, 100dvh), 932px);
   margin: auto;
   display: flex;
   flex-direction: column;
@@ -126,52 +126,135 @@
 .app-shell[data-pilot-world='profile'] {
   --accent: #accfff;
 }
-.app-shell[data-pilot-world] .screen:not(.s2-personal) {
-  background: var(--bg);
+html:is([data-loop-shell='pilot'], [data-loop-shell='launch']),
+html:is([data-loop-shell='pilot'], [data-loop-shell='launch']) body {
+  background: var(--loop-shell-page);
 }
-[data-pilot-world] .tab-bar {
-  background: #29232e;
-  border-top: 1px solid var(--line);
+.app-shell[data-pilot-world],
+.s2-welcome {
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
-[data-pilot-world] .tab-bar button.active {
-  color: var(--accent);
+.app-shell[data-pilot-world] {
+  --bg: var(--loop-shell-page, #211d25);
+  --dock-height: 60px;
 }
-[data-pilot-world] .tab-bar .bank-home-tab svg {
-  background: #ceafff;
-  color: #392847;
-  border-color: #ceafff;
+.app-shell[data-pilot-world] .screen,
+.app-shell[data-pilot-world]:has(.pixel-background) .screen {
+  padding-top: calc(var(--safe-top) + 22px);
+  padding-bottom: 22px;
 }
-[data-pilot-world] .eyebrow {
-  color: var(--accent);
+.app-shell[data-pilot-world] .screen {
+  background: color-mix(in srgb, var(--bg) 95%, transparent);
 }
-[data-pilot-world] :is(.mode-header, .profile-identity):has(.s2-guide) {
-  display: grid;
-  align-items: center;
+.app-shell[data-pilot-world] .mode-header,
+.app-shell[data-pilot-world] .mode-header h1 {
   text-align: left;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 8px;
 }
-[data-pilot-world] .mode-header:has(.s2-guide) > :not(.s2-guide) {
-  grid-column: 1;
+.app-shell[data-pilot-world] .mode-header h1,
+.app-shell[data-pilot-world] .profile-identity h1,
+.s2-welcome .s2-story h1 {
+  font-weight: 680;
+  letter-spacing: -0.035em;
+  font-size: clamp(28px, 8vw, 38px);
+  line-height: 1.12;
 }
-.s2-guide {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  display: grid;
-  justify-items: center;
-  gap: 3px;
+.app-shell[data-pilot-world] .primary-button,
+.s2-welcome .primary-button {
+  letter-spacing: 0;
+  font:
+    600 16px/1.2 system-ui,
+    sans-serif;
+  border-radius: 12px;
+  box-shadow: none;
+  text-transform: none;
 }
-.s2-guide-actor {
-  width: clamp(38px, 10vw, 54px);
+.app-shell[data-pilot-world] .tab-bar {
+  height: calc(var(--dock-height) + var(--safe-bottom));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: start;
+  padding: 3px max(2px, var(--safe-right)) var(--safe-bottom) max(2px, var(--safe-left));
+  background: var(--loop-shell-nav, #29232e);
+  border: 0;
+  backdrop-filter: none;
 }
-.rating-place {
-  display: block;
-  margin: 8px 0;
-  color: var(--muted);
+.app-shell[data-pilot-world] .tab-bar button {
+  min-width: 0;
+  min-height: 50px;
+  padding: 0;
+  gap: 4px;
+  line-height: 1.1;
+  letter-spacing: 0;
+  font-size: clamp(10px, 2.7vw, 12px);
+  font-weight: 500;
+  color: #b9afb9;
+}
+.app-shell[data-pilot-world] .tab-bar button.active {
+  color: var(--accent);
   font-weight: 650;
 }
-[data-pilot-world] .is-compact .s2-guide-actor {
-  width: 32px;
+.app-shell[data-pilot-world] .tab-bar button svg {
+  width: 23px;
+  height: 23px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  box-shadow: none;
+  background: none;
+  filter: none;
+  transform: none;
+}
+.app-shell[data-pilot-world] .tab-bar button span {
+  transform: none;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.app-shell[data-pilot-world] .pilot-stage {
+  height: calc(100% - var(--dock-height) - var(--safe-bottom));
+}
+.keyboard-open .app-shell[data-pilot-world] .pilot-stage {
+  height: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pilot-stage {
+    animation: pilot-arrive 140ms ease-out;
+  }
+  @keyframes pilot-arrive {
+    from {
+      opacity: 0.7;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+.app-shell[data-pilot-world] .eyebrow {
+  color: var(--muted);
+}
+.pilot-duel-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.pilot-duel-status .duel-live-eyebrow {
+  margin: 0;
+}
+.pilot-duel-status .duel-reaction {
+  width: 46px;
+}
+.duel-reaction[data-mood='ready'] .loop-arm.right {
+  transform: rotate(-24deg);
+}
+.app-shell[data-pilot-world] .profile-proof-details summary > span:first-child {
+  font:
+    550 16px/1.3 system-ui,
+    sans-serif;
+  letter-spacing: 0;
 }
 [data-pilot-world] .duel-orbit-mine {
   stroke: var(--accent);
@@ -179,59 +262,94 @@
 [data-pilot-world='duel'] .duel-orbit.is-setup .duel-orbit-stage {
   width: min(39vw, 18dvh, 156px);
 }
-[data-pilot-world='duel'] .duel-orbit.is-setup + .duel-form {
-  margin-top: 8px;
-}
-[data-pilot-world] .duel-form {
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: var(--surface);
+[data-pilot-world] .rating-place {
+  display: block;
+  margin: 6px 0;
+  color: var(--muted);
 }
 [data-pilot-world] .rating-score,
 [data-pilot-world] .my-team-card,
 [data-pilot-world] .team-detail-hero {
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  padding: 20px 16px;
-  background: var(--surface);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
-[data-pilot-world] .rating-score > strong,
-[data-pilot-world] .team-detail-hero > strong {
-  color: var(--accent);
+[data-pilot-world] .pilot-unit {
+  font: 500 16px/1 system-ui;
+  letter-spacing: 0;
+  color: var(--muted);
 }
-[data-pilot-world] .profile-identity:has(.s2-guide) {
+.app-shell[data-pilot-world] .profile-identity {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 12px;
-  padding: 16px 12px;
-  border-radius: 22px;
-  background: var(--surface);
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+  background: none;
+  border: 0;
 }
-[data-pilot-world] .profile-identity .s2-guide {
-  grid-column: 3;
-  grid-row: 1;
-  align-self: start;
-  pointer-events: none;
+.pilot-canvas-slot:empty {
+  display: none;
 }
-[data-pilot-world] .profile-identity .s2-guide-actor {
-  width: 32px;
+.app-shell[data-pilot-world] .disclosure-indicator,
+.app-shell[data-pilot-world] .profile-identity .round-icon-button {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
-[data-pilot-world] .profile-identity > .round-icon-button {
-  grid-column: 3;
-  grid-row: 2;
+.app-shell[data-pilot-world] .section-label {
+  letter-spacing: 0;
+  font-weight: 600;
 }
-[data-pilot-world] .profile-identity > .avatar {
-  grid-row: 1 / span 2;
+.app-shell[data-pilot-world] .rating-list-switch {
+  display: flex;
+  gap: 20px;
+  border: 0;
+  border-radius: 0;
+  background: none;
 }
-[data-pilot-world] .profile-identity > div:not(.s2-guide, .avatar) {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  overflow-wrap: anywhere;
+.app-shell[data-pilot-world] .rating-list-switch button {
+  min-height: 44px;
+  padding: 0 2px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  font: 550 16px/1.2 system-ui;
+  letter-spacing: 0;
+  color: var(--muted);
 }
-[data-pilot-world] .profile-row {
-  border-radius: 16px;
-  background: var(--surface);
+.app-shell[data-pilot-world] .rating-list-switch button.active {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+}
+.pilot-canvas-launch {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.app-shell[data-pilot-world] .profile-identity .round-icon-button {
+  grid-column: 4;
+}
+.app-shell[data-pilot-world] .profile-row,
+.app-shell[data-pilot-world] .profile-proof-details,
+.app-shell[data-pilot-world] .profile-proof-details summary,
+.app-shell[data-pilot-world] .profile-screen .section-label {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.app-shell[data-pilot-world] .profile-proof-details summary {
+  font-size: 16px;
+  letter-spacing: 0;
+  font-weight: 550;
+  min-height: 48px;
 }
 [data-pilot-world] .sheet,
 [data-pilot-world] .result-sheet {

@@ -31,11 +31,11 @@ describe('TabBar', () => {
     );
     const tabs = view.container.querySelectorAll('nav button');
     expect(Array.from(tabs, (tab) => tab.textContent)).toEqual([
-      'ДУЭЛИ',
-      'РЕЙТИНГ',
-      'ПИРАМИДА',
-      'КОМАНДЫ',
-      'ПРОФИЛЬ',
+      'Дуэли',
+      'Рейтинг',
+      'Пирамида',
+      'Команды',
+      'Профиль',
     ]);
     expect(tabs[2]).toHaveAttribute('aria-current', 'page');
     view.unmount();

@@ -1,4 +1,4 @@
-import { PilotGuide, usePersonalSeason } from '../season2/PilotChrome';
+import { usePersonalSeason } from '../season2/PilotChrome';
 import {
   ArrowRight,
   ArrowSquareOut,
@@ -80,6 +80,7 @@ export function ProfileScreen({
   bankHistory,
   duels,
   onReplay,
+  canvasSlotRef,
   onResultNotificationsChange,
 }: {
   profile: Profile;
@@ -87,6 +88,7 @@ export function ProfileScreen({
   bankHistory: BankPosition[];
   duels: Duel[];
   onReplay: () => void;
+  canvasSlotRef?: (slot: HTMLSpanElement | null) => void;
   onResultNotificationsChange: (enabled: boolean) => Promise<void>;
 }) {
   const wallet = useTonWallet();
@@ -224,7 +226,6 @@ export function ProfileScreen({
   return (
     <section className="screen profile-screen" aria-labelledby="profile-title">
       <header className="profile-identity">
-        <PilotGuide world="profile" />
         {displayedAvatarUrl ? (
           <img
             className="avatar"
@@ -240,12 +241,13 @@ export function ProfileScreen({
           </div>
         )}
         <div>
-          <p className="eyebrow">ПРОФИЛЬ</p>
+          {!personal && <p className="eyebrow">ПРОФИЛЬ</p>}
           <h1 id="profile-title">{profile.user.first_name}</h1>
           <span>
             {profile.user.username ? `@${profile.user.username}` : 'Пользователь Telegram'}
           </span>
         </div>
+        {personal && <span className="pilot-canvas-slot" ref={canvasSlotRef} />}
         <button
           className="round-icon-button"
           aria-label="Настройки"
@@ -261,7 +263,7 @@ export function ProfileScreen({
         {/* The referral reward history and the monthly LOOP score are two
             different counters. Showing both as "ОЧКОВ" next to СЧЁТ LOOP read
             as one metric, so friends are reported as friends. */}
-        <span>{personal ? 'ЗА ПРИГЛАШЕНИЯ' : 'МОИ ЛЮДИ'}</span>
+        <span>{personal ? 'За приглашения' : 'МОИ ЛЮДИ'}</span>
         {!personal && <small>ПОДТВЕРЖДЕНО: {referral?.qualified ?? 0}</small>}
       </div>
       <div className="referral-earnings">

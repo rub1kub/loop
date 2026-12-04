@@ -5,6 +5,7 @@ import landingStylesUrl from './landing/landing.css?url';
 import miniAppStylesUrl from './styles.css?url';
 import pixelStylesUrl from './features/pixels/pixels.css?url';
 import { resolveWebSurface } from './surface';
+import { loadTelegramSdk, prepareTelegramPresentation, setTelegramShell } from './telegram';
 
 globalThis.Buffer = Buffer;
 
@@ -35,6 +36,9 @@ const surface = resolveWebSurface({
 if (surface === 'control') {
   void loadStylesheet(controlStylesUrl, surface).then(() => import('./control/bootstrap'));
 } else if (surface === 'mini-app') {
+  setTelegramShell('launch');
+  prepareTelegramPresentation();
+  void loadTelegramSdk().then(prepareTelegramPresentation);
   const splash = document.createElement('main');
   splash.className = 'loader s2-loading';
   splash.setAttribute('role', 'status');

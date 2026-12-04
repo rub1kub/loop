@@ -1,7 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { sameWalletConnection } from '../address';
-import { LoopMascot } from '../components/LoopMascot';
-import jar from './jar.svg';
 import { setBackAction } from '../telegram';
 import type { Profile } from '../types';
 import { exactAmount, withdrawalAmount } from './amounts';
@@ -14,7 +12,6 @@ type Props = {
   scope: string;
   restored: boolean;
   onConnect: () => void;
-  archive: ReactNode;
 };
 
 // This device's game points never enter a wallet quote or a chain transaction.
@@ -26,6 +23,7 @@ function restore(key: string) {
       Array.isArray(saved) &&
       typeof saved[0] === 'string' &&
       /^\d{1,28}$/.test(saved[0]) &&
+      typeof saved[1] === 'number' &&
       Number.isSafeInteger(saved[1]) &&
       saved[1] > 0
     ) {
@@ -37,10 +35,10 @@ function restore(key: string) {
   }
   return p;
 }
-export function TelegramPilot({ linked, connected, scope, restored, onConnect, archive }: Props) {
+export function TelegramPilot({ linked, connected, scope, restored, onConnect }: Props) {
   const key = 'loop:s2:points:1:' + scope;
   const [pool, setPool] = useState(() => restore(key));
-  const [page, go] = useState<'home' | 'calculator' | 'position' | 'sale' | 'archive'>('home');
+  const [page, go] = useState<'home' | 'calculator' | 'position' | 'sale'>('home');
   const [input, setInput] = useState('10');
   const [percent, percentage] = useState(100);
   const [error, fail] = useState('');
@@ -60,9 +58,8 @@ export function TelegramPilot({ linked, connected, scope, restored, onConnect, a
     if (page !== 'home') return setBackAction(() => go('home'), 1);
   }, [page]);
   useEffect(() => {
-    if (!verified && page !== 'archive' && page !== 'home') go('home');
+    if (!verified && page !== 'home') go('home');
   }, [verified, page]);
-  if (page === 'archive') return <>{archive}</>;
   const match = /^(\d{1,4})(?:[,.](\d{1,2}))?$/.exec(input.trim());
   const gross = match
     ? BigInt(match[1]) * UNIT + BigInt((match[2] ?? '').padEnd(2, '0')) * (UNIT / 100n)
@@ -94,13 +91,13 @@ export function TelegramPilot({ linked, connected, scope, restored, onConnect, a
     }
   }
   return (
-    <section className="screen s2-personal">
+    <section className="screen s2-personal" data-page={page}>
       <header className="mode-header">
         <h1>
           {calculator
             ? has
-              ? 'Долить в банку'
-              : 'Положить в банку'
+              ? 'Долить в позицию'
+              : 'Открыть позицию'
             : page === 'position' && verified
               ? 'Моя позиция'
               : page === 'sale' && verified
@@ -108,13 +105,18 @@ export function TelegramPilot({ linked, connected, scope, restored, onConnect, a
                 : 'Пирамида'}
         </h1>
       </header>
-      <div className="s2-personal-scene">
-        {page === 'home' && <img src={jar} alt="" />}
-        <LoopMascot
-          mood={calculator ? 'think' : verified ? 'ready' : 'hello'}
-          className="s2-personal-loop"
-        />
-      </div>
+      {page === 'home' && (
+        <svg className="pilot-pyramid" viewBox="0 0 240 180" aria-hidden="true" data-active={has}>
+          <g strokeLinejoin="round" strokeWidth="1.5">
+            <path className="pyramid-light" d="M124 15 23 140 126 169Z" />
+            <path className="pyramid-shade" d="m124 15 2 154 91-46Z" />
+            <path
+              className="pyramid-lines"
+              d="m43 115 83 23 74-37M66 87l59 17 57-28M91 56l34 10 34-17"
+            />
+          </g>
+        </svg>
+      )}
       {calculator ? (
         <div className="s2-personal-actions">
           <label htmlFor="s2-amount">Сколько игровых GRAM?</label>
@@ -130,8 +132,8 @@ export function TelegramPilot({ linked, connected, scope, restored, onConnect, a
               'От 0,01 до 1 000 GRAM'
             ) : (
               <>
-                В банку попадёт {exactAmount(gross - fee)} GRAM. Комиссия — {exactAmount(fee)} GRAM
-                (10%).
+                В позицию попадёт {exactAmount(gross - fee)} GRAM. Комиссия — {exactAmount(fee)}{' '}
+                GRAM (10%).
               </>
             )}
           </div>
@@ -188,16 +190,13 @@ export function TelegramPilot({ linked, connected, scope, restored, onConnect, a
             disabled={verifying}
             onClick={verified ? () => go(has ? 'position' : 'calculator') : onConnect}
           >
-            {verified ? (has ? 'Моя позиция' : 'Положить в банку') : 'Подключить кошелёк'}
+            {verified ? (has ? 'Моя позиция' : 'Открыть позицию') : 'Подключить кошелёк'}
           </button>
           {verified && has && !closed(pool, Date.now()) && (
-            <button className="s2-personal-archive" onClick={() => go('calculator')}>
+            <button className="pilot-add" onClick={() => go('calculator')}>
               Долить
             </button>
           )}
-          <button className="s2-personal-archive" onClick={() => go('archive')}>
-            Архив первого сезона
-          </button>
         </div>
       )}
       {error && <p role="alert">{error}</p>}

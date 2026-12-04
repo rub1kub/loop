@@ -12,6 +12,7 @@ GRAM; старые testnet-манифесты, отчёты и история ч
 3. Не сканируй и не выводи `.env*`, `wallets.toml`, key stores, seed-фразы, private keys, bot/API
    tokens, Telegram `initData`, wallet proofs или связи личность ↔ кошелёк.
 4. `sources/` — синхронизированный read-only контекст: не меняй, не перемещай и не удаляй его.
+5. Для интерфейса личного Telegram-пилота прочитай [правила S2](apps/web/src/season2/AGENTS.md).
 
 ## Инварианты
 

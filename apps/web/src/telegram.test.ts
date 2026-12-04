@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   haptic,
   initializeTelegram,
+  setTelegramShell,
+  prepareTelegramPresentation,
   isHapticsEnabled,
   openPlatformLink,
   requestResultNotificationAccess,
@@ -105,6 +107,39 @@ describe('Telegram launch compatibility', () => {
     expect(initializeTelegram()).toBe(true);
     expect(exitFullscreen).not.toHaveBeenCalled();
     expect(requestFullscreen).not.toHaveBeenCalled();
+  });
+
+  it('expands before ready once and restores the current page and dock colours', () => {
+    const handlers = new Map<string, () => void>();
+    const app = {
+      platform: 'android',
+      isVersionAtLeast: () => true,
+      expand: vi.fn(),
+      ready: vi.fn(),
+      requestFullscreen: vi.fn(),
+      setHeaderColor: vi.fn(),
+      setBackgroundColor: vi.fn(),
+      setBottomBarColor: vi.fn(),
+      onEvent: (name: string, fn: () => void) => handlers.set(name, fn),
+    };
+    window.Telegram = { WebApp: app as unknown as TelegramWebApp };
+    try {
+      setTelegramShell('launch');
+      prepareTelegramPresentation();
+      initializeTelegram();
+      expect(app.expand).toHaveBeenCalledOnce();
+      expect(app.expand.mock.invocationCallOrder[0]).toBeLessThan(
+        app.ready.mock.invocationCallOrder[0],
+      );
+      setTelegramShell('pilot');
+      handlers.get('themeChanged')?.();
+      expect(app.setHeaderColor).toHaveBeenLastCalledWith('#211d25');
+      expect(app.setBottomBarColor).toHaveBeenLastCalledWith('#29232e');
+      setTelegramShell('canvas');
+      expect(app.setHeaderColor).toHaveBeenLastCalledWith('#000000');
+    } finally {
+      setTelegramShell('legacy');
+    }
   });
 
   it('requests fullscreen for entry points that ignore the BotFather launch mode', () => {

@@ -56,8 +56,9 @@ describe('RatingScreen', () => {
         <RatingScreen rating={rating} />
       </PersonalSeason.Provider>,
     );
-    expect(screen.getByText('ТВОИ ОЧКИ')).toBeVisible();
-    expect(screen.getByText('#7 В СЕЗОНЕ')).toBeVisible();
+    expect(screen.queryByText('ТВОИ ОЧКИ')).toBeNull();
+    expect(screen.getByText('очков')).toBeVisible();
+    expect(screen.getByText('7-е место')).toBeVisible();
     expect(screen.getByText('315 ДО УРОВНЯ LOOP')).not.toBeVisible();
     app.rerender(
       <PersonalSeason.Provider value={false}>

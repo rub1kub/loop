@@ -329,3 +329,6 @@ knowledge base rather than this journal.
 
 Updated all five player tabs, first paint, account-scoped walkthrough and native Telegram
 wallet picker. BANK points and mainnet DUEL stakes stay distinct; a wallet prompt is not a payment.
+
+Private Telegram shell: five stable tabs, full-height startup, native palette restoration, canvas in
+profile, event-driven DUEL reactions and no S1 archive link. See the scoped S2 AGENTS.md for checks.

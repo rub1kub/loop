@@ -113,6 +113,7 @@ vi.mock('./telegram', () => ({
   setBackAction: () => () => undefined,
   haptic: vi.fn(),
   initializeTelegram: () => true,
+  setTelegramShell: vi.fn(),
   isMockTelegram: () => false,
   loadTelegramSdk: () => Promise.resolve(),
   removeDuelSecret: () => Promise.resolve(),
@@ -152,7 +153,7 @@ describe('App wallet restoration', () => {
     vi.clearAllMocks();
   });
 
-  it('opens the personal pyramid on ordinary launch only for the enabled profile', async () => {
+  it('opens the personal pyramid on ordinary launch only for the enabled profile', () => {
     localStorage.setItem('loop:s2:welcome:1:user-id', 'done');
     walletState.current.account.address = store.state.profile.wallet.address;
     const mounted = render(<App />);
@@ -160,9 +161,9 @@ describe('App wallet restoration', () => {
     store.state.profile.season2_pilot = true;
     mounted.rerender(<App />);
     expect(screen.getByRole('heading', { name: 'Пирамида' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Положить в банку' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Открыть позицию' }));
     fireEvent.change(screen.getByLabelText('Сколько игровых GRAM?'), { target: { value: '2,50' } });
-    expect(screen.getByText(/В банку попадёт 2,25 GRAM/)).toBeTruthy();
+    expect(screen.getByText(/В позицию попадёт 2,25 GRAM/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Забрать' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Положить' }));
     expect(screen.getByText('Сейчас можно забрать')).toBeTruthy();
@@ -170,8 +171,8 @@ describe('App wallet restoration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Забрать' }));
     fireEvent.click(screen.getByRole('button', { name: 'Забрать 2,25 игр. GRAM' }));
     expect(screen.getByText('Забрано 2,25 игр. GRAM')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Архив первого сезона' }));
-    expect(screen.getByText('BANK')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Архив первого сезона' })).toBeNull();
+    expect(screen.queryByText('BANK')).toBeNull();
     expect(tonConnect.openModal).not.toHaveBeenCalled();
   });
 

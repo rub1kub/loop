@@ -1,4 +1,4 @@
-import { PilotGuide, usePersonalSeason } from '../../season2/PilotChrome';
+import { usePersonalSeason } from '../../season2/PilotChrome';
 import { CheckCircle, ShieldCheck, UsersThree } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { formatGram } from '../../ton';
@@ -8,6 +8,8 @@ import { DisclosureIndicator } from '../../components/DisclosureIndicator';
 import type { Rating, RatingEntry } from '../../types';
 
 type RatingList = 'all' | 'circle';
+const pointRules = new Intl.PluralRules('ru');
+const pointUnits: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'очко', few: 'очка' };
 
 const levelThresholds = [
   { level: 'PULSE', score: 200 },
@@ -39,7 +41,6 @@ export function RatingScreen({ rating }: { rating: Rating | null }) {
         <header className="mode-header">
           {!personal && <p className="eyebrow">ПОДТВЕРЖДЁННАЯ РЕПУТАЦИЯ</p>}
           <h1 id="rating-title">РЕЙТИНГ</h1>
-          <PilotGuide world="rating" />
         </header>
         <div className="rating-unavailable">
           <span className="waiting-ring" aria-hidden="true" />
@@ -131,27 +132,30 @@ export function RatingScreen({ rating }: { rating: Rating | null }) {
   return (
     <section className="screen rating-screen" aria-labelledby="rating-title">
       <header className="mode-header">
-        <p className="eyebrow">СЕЗОН · {rating.season_name}</p>
-        <h1 id="rating-title">РЕЙТИНГ</h1>
-        <PilotGuide world="rating" />
+        {!personal && <p className="eyebrow">СЕЗОН · {rating.season_name}</p>}
+        <h1 id="rating-title">{personal ? 'Рейтинг' : 'РЕЙТИНГ'}</h1>
       </header>
 
       <div className="rating-score">
-        <p className="eyebrow">{personal ? 'ТВОИ ОЧКИ' : 'ТВОЙ СЧЁТ LOOP'}</p>
-        <strong>{rating.me.score}</strong>
-        {personal ? (
-          <span className="rating-place">#{rating.me.rank} В СЕЗОНЕ</span>
-        ) : (
-          levelProgress
-        )}
+        {!personal && <p className="eyebrow">ТВОЙ СЧЁТ LOOP</p>}
+        <strong>
+          {rating.me.score}
+          {personal && (
+            <small className="pilot-unit">
+              {' '}
+              {pointUnits[pointRules.select(rating.me.score)] ?? 'очков'}
+            </small>
+          )}
+        </strong>
+        {personal ? <span className="rating-place">{rating.me.rank}-е место</span> : levelProgress}
       </div>
 
       <div className="rating-list-switch" aria-label="Вид рейтинга">
         <button className={list === 'all' ? 'active' : ''} onClick={() => setList('all')}>
-          ВСЕ
+          {personal ? 'Все' : 'ВСЕ'}
         </button>
         <button className={list === 'circle' ? 'active' : ''} onClick={() => setList('circle')}>
-          <UsersThree aria-hidden="true" /> ДРУЗЬЯ
+          <UsersThree aria-hidden="true" /> {personal ? 'Друзья' : 'ДРУЗЬЯ'}
         </button>
       </div>
 
@@ -181,7 +185,7 @@ export function RatingScreen({ rating }: { rating: Rating | null }) {
         (personal ? (
           <details className="rating-details">
             <summary>
-              <span>ГОНКА НЕДЕЛИ</span>
+              <span>Гонка недели</span>
               <DisclosureIndicator />
             </summary>
             {raceList}
@@ -200,7 +204,7 @@ export function RatingScreen({ rating }: { rating: Rating | null }) {
         <summary>
           <span>
             <ShieldCheck aria-hidden="true" />
-            МОЯ СТАТИСТИКА
+            {personal ? 'Моя статистика' : 'МОЯ СТАТИСТИКА'}
           </span>
           <DisclosureIndicator />
         </summary>

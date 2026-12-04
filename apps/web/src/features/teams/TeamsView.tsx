@@ -1,4 +1,4 @@
-import { PilotGuide, usePersonalSeason } from '../../season2/PilotChrome';
+import { usePersonalSeason } from '../../season2/PilotChrome';
 import {
   CaretDown,
   Check,
@@ -170,7 +170,8 @@ export function TeamsView({
   onDismissInvite,
   onError,
 }: TeamsViewProps) {
-  const [page, setPage] = useState<TeamsPage>(invite ? 'home' : 'home');
+  const personal = usePersonalSeason();
+  const [page, setPage] = useState<TeamsPage>('home');
   const [detail, setDetail] = useState<TeamDetail | null>(overview?.my_team ?? null);
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState('');
@@ -265,9 +266,8 @@ export function TeamsView({
     return (
       <>
         <header className="mode-header">
-          <p className="eyebrow">СЕЗОН · ОБНОВЛЯЕТСЯ</p>
-          <h1>КОМАНДЫ</h1>
-          <PilotGuide world="teams" />
+          {!personal && <p className="eyebrow">СЕЗОН · ОБНОВЛЯЕТСЯ</p>}
+          <h1>{personal ? 'Команды' : 'КОМАНДЫ'}</h1>
         </header>
         <div className="teams-unavailable">
           <span className="waiting-ring" aria-hidden="true" />
@@ -389,9 +389,8 @@ export function TeamsView({
         ) : (
           <>
             <header className="mode-header">
-              <p className="eyebrow">СЕЗОН · {overview.season.name}</p>
-              <h1>КОМАНДЫ</h1>
-              <PilotGuide world="teams" />
+              {!personal && <p className="eyebrow">СЕЗОН · {overview.season.name}</p>}
+              <h1>{personal ? 'Команды' : 'КОМАНДЫ'}</h1>
             </header>
             <TeamHome
               overview={effectiveOverview ?? overview}
@@ -500,7 +499,7 @@ function TeamHome({
             <div className="my-team-head">
               <TeamAvatar mark={myTeam.mark} url={myTeam.avatar_url} />
               <div>
-                <span className="eyebrow">ТВОЯ КОМАНДА</span>
+                {!personal && <span className="eyebrow">ТВОЯ КОМАНДА</span>}
                 <h2>{myTeam.name}</h2>
               </div>
               <strong>#{myTeam.rank}</strong>
@@ -535,11 +534,13 @@ function TeamHome({
         </section>
       ) : (
         <section className="team-empty-state">
-          <span className="team-orbit" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
+          {!personal && (
+            <span className="team-orbit" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          )}
           {personal ? (
             <>
               <h2>Играй в команде</h2>
@@ -558,21 +559,21 @@ function TeamHome({
           )}
           <div>
             <button className="primary-button" onClick={onSearch}>
-              <UsersThree aria-hidden="true" /> НАЙТИ КОМАНДУ
+              <UsersThree aria-hidden="true" /> {personal ? 'Найти команду' : 'НАЙТИ КОМАНДУ'}
             </button>
             <button
               className={personal ? 'team-search-more' : 'secondary-button'}
               onClick={onCreate}
             >
-              <Plus aria-hidden="true" /> СОЗДАТЬ СВОЮ
+              <Plus aria-hidden="true" /> {personal ? 'Создать свою' : 'СОЗДАТЬ СВОЮ'}
             </button>
           </div>
         </section>
       )}
 
       <div className="section-label team-section-label">
-        <span>{personal ? 'РЕЙТИНГ КОМАНД' : 'КОМАНДЫ СЕЙЧАС'}</span>
-        <small>{overview.season.name}</small>
+        <span>{personal ? 'Рейтинг команд' : 'КОМАНДЫ СЕЙЧАС'}</span>
+        {!personal && <small>{overview.season.name}</small>}
       </div>
       <TeamList entries={overview.leaderboard} onOpen={onOpen} />
       {!myTeam && !personal && (

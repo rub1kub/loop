@@ -1,6 +1,6 @@
 import { useIsConnectionRestored, useTonConnectUI, useTonWallet } from '@tonconnect/ui-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { TelegramPilot } from './season2/TelegramPilot';
 import { PilotWelcome, tourProgress } from './season2/PilotWelcome';
@@ -29,6 +29,7 @@ import {
   isMockTelegram,
   loadTelegramSdk,
   removeDuelSecret,
+  setTelegramShell,
   toggleFullscreen,
 } from './telegram';
 import { useLoopStore } from './store';
@@ -43,8 +44,21 @@ export default function App() {
   const [tonConnectUI] = useTonConnectUI();
   const [proofEpoch, setProofEpoch] = useState(0);
   const [pixelOpen, setPixelOpen] = useState(false);
+  const [canvasSlot, setCanvasSlot] = useState<HTMLSpanElement | null>(null);
   const [tourFinished, setTourFinished] = useState('');
   const [challengeFor, setChallengeFor] = useState('');
+  const personal =
+    state.profile?.season2_pilot === true && (!isMockTelegram() || import.meta.env.DEV);
+  const uid = state.profile?.user.id ?? '';
+  const welcome =
+    personal &&
+    (state.showOnboarding ||
+      (state.activeTab === 'bank' && tourFinished !== uid && tourProgress(uid) !== 'done'));
+  const shellMode =
+    state.loading || welcome ? 'launch' : pixelOpen ? 'canvas' : personal ? 'pilot' : 'legacy';
+  useLayoutEffect(() => {
+    setTelegramShell(shellMode);
+  }, [shellMode]);
   const profileUserId = state.profile?.user.id ?? null;
   const verificationInFlight = useRef<string | null>(null);
   const staleSessionHandled = useRef<string | null>(null);
@@ -249,14 +263,7 @@ export default function App() {
   }
 
   if (!state.profile) return null;
-  const personal =
-    state.profile.season2_pilot === true && (!isMockTelegram() || import.meta.env.DEV);
-  const uid = state.profile.user.id;
-  if (
-    personal &&
-    (state.showOnboarding ||
-      (state.activeTab === 'bank' && tourFinished !== uid && tourProgress(uid) !== 'done'))
-  ) {
+  if (welcome) {
     const verified =
       connectionRestored && sameWalletConnection(state.profile.wallet, wallet?.account);
     return (
@@ -312,7 +319,6 @@ export default function App() {
               setError(humanError(e, 'Не удалось открыть кошелёк') ?? 'Не удалось открыть кошелёк'),
             )
         }
-        archive={legacyBank}
       />
     ) : (
       legacyBank
@@ -340,6 +346,7 @@ export default function App() {
     ),
     profile: (
       <ProfileScreen
+        canvasSlotRef={personal ? setCanvasSlot : undefined}
         profile={state.profile}
         rating={state.rating}
         bankHistory={state.bankHistory}
@@ -362,6 +369,7 @@ export default function App() {
         {document.documentElement.dataset.loopPixelStyles !== 'unavailable' && (
           <PixelBoundary onClose={() => setPixelOpen(false)}>
             <PixelExperience
+              launchSlot={personal ? canvasSlot : undefined}
               userId={state.profile.user.id}
               open={pixelOpen}
               onOpenChange={setPixelOpen}
@@ -370,19 +378,25 @@ export default function App() {
           </PixelBoundary>
         )}
         {state.profile?.announcement && <Announcement data={state.profile.announcement} />}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={state.activeTab}
-            className="screen-stage"
-            inert={pixelOpen}
-            initial={{ opacity: 0, x: 8, scale: 0.995 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: -5, scale: 0.995 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-          >
+        {personal ? (
+          <div key={state.activeTab} className="screen-stage pilot-stage" inert={pixelOpen}>
             {screen}
-          </motion.div>
-        </AnimatePresence>
+          </div>
+        ) : (
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={state.activeTab}
+              className="screen-stage"
+              inert={pixelOpen}
+              initial={{ opacity: 0, x: 8, scale: 0.995 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: -5, scale: 0.995 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {screen}
+            </motion.div>
+          </AnimatePresence>
+        )}
 
         <Celebration />
         {!pixelOpen && (

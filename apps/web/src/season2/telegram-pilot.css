@@ -1,60 +1,89 @@
 @import '../components/loop-mascot.css';
 .s2-personal {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: clamp(16px, 3dvh, 32px);
-  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 22px;
 }
-.s2-personal-loop {
-  width: clamp(88px, 23dvh, 170px);
+.s2-personal[data-page='home'] {
+  display: grid;
+  grid-template-rows: auto minmax(min-content, 1fr) auto;
+  gap: 12px;
+}
+.s2-personal .pilot-pyramid {
+  display: block;
+  align-self: center;
+  justify-self: center;
+  width: clamp(156px, 54vw, 228px);
+  max-height: 30dvh;
+  overflow: visible;
+}
+.pyramid-light {
+  fill: #453b51;
+  stroke: #bbabc8;
+}
+.pyramid-shade {
+  fill: #312b3a;
+  stroke: #a08fab;
+}
+.pyramid-lines {
+  fill: none;
+  stroke: #b4a1bf;
+}
+.pilot-pyramid[data-active='true'] .pyramid-light {
+  fill: #78628d;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pilot-pyramid {
+    animation: pyramid-enter 0.32s ease-out both;
+  }
+  @keyframes pyramid-enter {
+    from {
+      opacity: 0.55;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 .s2-personal-actions {
   display: grid;
-  width: min(100%, 340px);
   gap: 14px;
+  width: 100%;
+  margin: auto 0 0;
+  text-align: left;
+}
+.s2-personal-actions [role='status'] {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.4;
+  margin: 0;
 }
 .s2-personal-actions input {
   width: 100%;
   box-sizing: border-box;
-  text-align: center;
+  font: inherit;
+  font-size: 24px;
   color: inherit;
   background: transparent;
   padding: 10px;
-  font: inherit;
-  font-size: 24px;
-  border: 1px solid currentColor;
-  border-radius: 14px;
-}
-.s2-personal-archive {
-  color: inherit;
-  border: 0;
-  background: none;
-  padding: 12px;
-}
-.screen.s2-personal {
-  color: #fff3dc;
-  background: #211d25;
-}
-.s2-personal .eyebrow {
-  color: #c8a8ff;
-}
-.s2-personal .primary-button {
-  color: #29212c;
-  border: 0;
-  border-radius: 16px;
-  background: #c8a8ff;
-  box-shadow: 0 4px 0 #8059ac;
+  border: 1px solid var(--line);
+  border-radius: 8px;
 }
 .s2-personal-actions strong {
-  font-size: clamp(24px, 7vw, 36px);
+  font-size: clamp(26px, 8vw, 38px);
+  font-weight: 650;
+  letter-spacing: -0.035em;
 }
-.s2-personal-scene {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
+.s2-personal-actions label {
+  color: var(--muted);
 }
-.s2-personal-scene > img {
-  width: clamp(80px, 19dvh, 156px);
-  height: auto;
+.pilot-add {
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font: 500 15px/1.25 system-ui;
+  min-height: 44px;
 }

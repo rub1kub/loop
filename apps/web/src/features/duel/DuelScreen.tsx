@@ -1,4 +1,6 @@
-import { PilotGuide, usePersonalSeason } from '../../season2/PilotChrome';
+import { usePersonalSeason } from '../../season2/PilotChrome';
+import { pilotDuelReaction } from './pilot-reaction';
+import { LoopMascot } from '../../components/LoopMascot';
 import {
   ArrowSquareOut,
   PaperPlaneTilt,
@@ -1115,16 +1117,38 @@ export function DuelScreen({
         : challenge.creator_first_name
       : null;
   const orbitOpponentName = opponentName ?? setupOpponentName;
+  const reaction = personal
+    ? pilotDuelReaction({
+        status,
+        reveal: revealResult,
+        won: resultWon,
+        pending: Boolean(busy || pendingAction || boostPanelOpen || awaitingSignature),
+        boosting: Boolean(duelBoosting),
+        lastBoost: latestBoost?.side,
+      })
+    : null;
 
   return (
     <section className="screen duel-screen" aria-labelledby="duel-title">
       <header className={`mode-header${status === 'idle' ? '' : ' is-compact'}`}>
-        {status === 'idle' && <p className="eyebrow">ИГРА 1 НА 1</p>}
-        <h1 id="duel-title">DUEL</h1>
-        <PilotGuide world="duel" />
+        {status === 'idle' && !personal && <p className="eyebrow">ИГРА 1 НА 1</p>}
+        <h1 id="duel-title">{personal ? 'Дуэль' : 'DUEL'}</h1>
       </header>
 
-      {liveEyebrow && <p className="duel-live-eyebrow">{liveEyebrow}</p>}
+      {personal
+        ? (reaction || liveEyebrow) && (
+            <div className="pilot-duel-status">
+              {reaction && (
+                <LoopMascot
+                  key={reaction + (duelBoosting ? (latestBoost?.tx_hash ?? '') : '')}
+                  className="duel-reaction"
+                  mood={reaction}
+                />
+              )}
+              {liveEyebrow && <p className="duel-live-eyebrow">{liveEyebrow}</p>}
+            </div>
+          )
+        : liveEyebrow && <p className="duel-live-eyebrow">{liveEyebrow}</p>}
 
       <DuelOrbit
         mine={chanceShare}

@@ -32,7 +32,15 @@ export function TabBar({ active, onChange }: { active: Tab; onChange: (tab: Tab)
           >
             <Icon size={25} weight={selected ? 'regular' : 'thin'} aria-hidden="true" />
             <span>
-              {personal && id === 'bank' ? 'ПИРАМИДА' : personal && id === 'duel' ? 'ДУЭЛИ' : label}
+              {personal
+                ? {
+                    bank: 'Пирамида',
+                    duel: 'Дуэли',
+                    rating: 'Рейтинг',
+                    teams: 'Команды',
+                    profile: 'Профиль',
+                  }[id]
+                : label}
             </span>
           </button>
         );

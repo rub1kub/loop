@@ -1,5 +1,6 @@
 import { ArrowUpRight, DotsThree, GridFour, PaperPlaneTilt, X } from '@phosphor-icons/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { pixelApi } from '../../api';
 import {
   haptic,
@@ -56,11 +57,13 @@ export function PixelExperience({
   open,
   onOpenChange,
   blocked,
+  launchSlot,
 }: {
   userId: string;
   open: boolean;
   onOpenChange: (value: boolean) => void;
   blocked: boolean;
+  launchSlot?: HTMLSpanElement | null;
 }) {
   const game = usePixels(userId, open);
   const { serverNow } = game;
@@ -293,20 +296,39 @@ export function PixelExperience({
       <div className="pixel-background" aria-hidden="true">
         <PixelCanvas state={game.state} background />
       </div>
-      {!open && !blocked && (
-        <button
-          ref={launch}
-          className="pixel-launch"
-          onClick={() => {
-            haptic('light');
-            onOpenChange(true);
-          }}
-        >
-          <GridFour size={15} weight="fill" />
-          <span>ПОЛОТНО</span>
-          <ArrowUpRight size={13} />
-        </button>
-      )}
+      {!open &&
+        !blocked &&
+        (launchSlot !== undefined ? (
+          launchSlot &&
+          createPortal(
+            <button
+              ref={launch}
+              className="pilot-canvas-launch"
+              aria-label="Открыть полотно"
+              title="Полотно"
+              onClick={() => {
+                haptic('light');
+                onOpenChange(true);
+              }}
+            >
+              <GridFour size={20} aria-hidden="true" />
+            </button>,
+            launchSlot,
+          )
+        ) : (
+          <button
+            ref={launch}
+            className="pixel-launch"
+            onClick={() => {
+              haptic('light');
+              onOpenChange(true);
+            }}
+          >
+            <GridFour size={15} weight="fill" />
+            <span>ПОЛОТНО</span>
+            <ArrowUpRight size={13} />
+          </button>
+        ))}
       {open && (
         <div
           className="pixel-mode"
