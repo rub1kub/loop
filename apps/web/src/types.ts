@@ -142,6 +142,7 @@ export interface Profile {
   announcement: Announcement | null;
   /** False keeps the client on the waiting screen: signed in, counting down. */
   app_open: boolean;
+  season2_pilot?: boolean;
   launch_at: string | null;
 }
 

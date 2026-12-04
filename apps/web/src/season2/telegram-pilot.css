@@ -1,0 +1,60 @@
+@import '../components/loop-mascot.css';
+.s2-personal {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: clamp(16px, 3dvh, 32px);
+  text-align: center;
+}
+.s2-personal-loop {
+  width: clamp(88px, 23dvh, 170px);
+}
+.s2-personal-actions {
+  display: grid;
+  width: min(100%, 340px);
+  gap: 14px;
+}
+.s2-personal-actions input {
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  color: inherit;
+  background: transparent;
+  padding: 10px;
+  font: inherit;
+  font-size: 24px;
+  border: 1px solid currentColor;
+  border-radius: 14px;
+}
+.s2-personal-archive {
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 12px;
+}
+.screen.s2-personal {
+  color: #fff3dc;
+  background: #211d25;
+}
+.s2-personal .eyebrow {
+  color: #c8a8ff;
+}
+.s2-personal .primary-button {
+  color: #29212c;
+  border: 0;
+  border-radius: 16px;
+  background: #c8a8ff;
+  box-shadow: 0 4px 0 #8059ac;
+}
+.s2-personal-actions strong {
+  font-size: clamp(24px, 7vw, 36px);
+}
+.s2-personal-scene {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.s2-personal-scene > img {
+  width: clamp(80px, 19dvh, 156px);
+  height: auto;
+}

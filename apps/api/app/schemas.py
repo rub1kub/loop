@@ -119,6 +119,7 @@ class AnnouncementView(BaseModel):
 
 class ProfileView(BaseModel):
     user: UserView
+    season2_pilot: bool = False
     wallet: WalletView | None
     bank: ModeStatsView
     duel: ModeStatsView

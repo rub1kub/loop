@@ -318,6 +318,7 @@ async def get_me(user: CurrentUser, db: Db, request: Request, settings: Config) 
     )
     return ProfileView(
         user=user_view(user),
+        season2_pilot=0 < settings.season2_pilot_telegram_id == user.telegram_id,
         app_open=settings.app_open_for(user.telegram_id),
         launch_at=settings.launch_at,
         wallet=(

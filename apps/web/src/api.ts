@@ -77,6 +77,7 @@ const profileSchema = z.object({
   }),
   duel_stake: z.object({ min_stake_nano: z.number(), max_stake_nano: z.number() }),
   app_open: z.boolean(),
+  season2_pilot: z.boolean().optional(),
   launch_at: z.string().nullable(),
 });
 

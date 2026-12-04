@@ -2,6 +2,7 @@ import { useIsConnectionRestored, useTonConnectUI, useTonWallet } from '@tonconn
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { TelegramPilot } from './season2/TelegramPilot';
 import { api } from './api';
 import { InlineDuelPreview } from './components/InlineDuelPreview';
 import { humanError } from './errors';
@@ -247,18 +248,40 @@ export default function App() {
       <Onboarding initialPage={state.onboardingPage} onDone={() => void state.finishOnboarding()} />
     );
 
+  const legacyBank = (
+    <BankScreen
+      key={state.bankPulse?.bank_enabled === false ? 'bank-closed' : 'bank-open'}
+      profile={state.profile}
+      position={state.bankPosition}
+      queuePulse={state.bankPulse}
+      pulse={state.rating?.pulse ?? null}
+      onRefresh={() => state.refresh()}
+      onMockCreated={(position) => state.setMockBankPosition(position)}
+    />
+  );
   const screen = {
-    bank: (
-      <BankScreen
-        key={state.bankPulse?.bank_enabled === false ? 'bank-closed' : 'bank-open'}
-        profile={state.profile}
-        position={state.bankPosition}
-        queuePulse={state.bankPulse}
-        pulse={state.rating?.pulse ?? null}
-        onRefresh={() => state.refresh()}
-        onMockCreated={(position) => state.setMockBankPosition(position)}
-      />
-    ),
+    bank:
+      state.profile.season2_pilot && !isMockTelegram() ? (
+        <TelegramPilot
+          key={state.profile.user.id + ':' + state.profile.wallet?.verified_at}
+          scope={state.profile.user.id + ':' + state.profile.wallet?.verified_at}
+          linked={state.profile.wallet}
+          connected={wallet?.account ?? null}
+          restored={connectionRestored}
+          onConnect={() =>
+            void tonConnectUI
+              .openModal()
+              .catch((e: unknown) =>
+                setError(
+                  humanError(e, 'Не удалось открыть кошелёк') ?? 'Не удалось открыть кошелёк',
+                ),
+              )
+          }
+          archive={legacyBank}
+        />
+      ) : (
+        legacyBank
+      ),
     duel: (
       <DuelScreen
         profile={state.profile}

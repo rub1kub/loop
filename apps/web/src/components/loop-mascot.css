@@ -1,0 +1,155 @@
+.loop-actor {
+  display: inline-block;
+  width: 66px;
+  aspect-ratio: 144/148;
+  flex: none;
+  line-height: 0;
+  pointer-events: none;
+  vertical-align: middle;
+  isolation: isolate;
+}
+.loop-actor svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.loop-actor
+  :is(.loop-pose, .loop-breathe, .loop-arm, .loop-leg, .loop-blink, .loop-brow, .loop-shadow) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.loop-actor .loop-breathe {
+  transform-origin: 50% 95%;
+  animation: loop-breath 3.4s ease-in-out infinite;
+}
+.loop-actor .loop-blink {
+  animation: loop-blink 5.6s linear infinite;
+}
+.loop-actor .loop-pose {
+  transform-origin: center bottom;
+}
+.loop-pupils {
+  transform: translate(var(--gaze-x, 0px), var(--gaze-y, 0px));
+  transition: transform 0.13s ease-out;
+}
+.loop-actor .loop-arm.right {
+  transform-origin: 8% 88%;
+}
+.loop-actor .loop-arm.left {
+  transform-origin: 90% 10%;
+}
+.loop-actor[data-mood='hello'] .loop-arm.right,
+.loop-actor[data-mood='paint'] .loop-arm.right {
+  animation: loop-wave 1.2s ease-in-out 2;
+}
+.loop-actor[data-mood='watch'] .loop-brow {
+  transform: rotate(-8deg) translateY(-1px);
+}
+.loop-actor[data-mood='think'] .loop-arm.right {
+  transform: rotate(-27deg);
+}
+.loop-actor[data-mood='wait'] .loop-pupils {
+  animation: loop-look 3.4s ease-in-out infinite;
+}
+.loop-actor[data-mood='proud'] .loop-pose {
+  animation: loop-hop 0.62s ease-in-out 2;
+}
+.loop-actor[data-mood='proud'] .loop-arm.left {
+  transform: rotate(32deg);
+}
+.loop-actor[data-mood='gentle'] .loop-pose {
+  transform: rotate(-5deg);
+}
+.loop-actor[data-mood='gentle'] .loop-brow {
+  transform: rotate(5deg) translateY(1px);
+}
+.loop-actor[data-gesture='tap'] .loop-breathe {
+  animation: loop-boop 0.46s ease-out;
+}
+.loop-actor[data-gesture='tap'] .loop-arm.right {
+  animation: loop-wave 0.48s ease-in-out;
+}
+.loop-actor[data-gesture='focus'] .loop-breathe {
+  transform: rotate(6deg);
+  animation: none;
+}
+.loop-actor[data-gesture='focus'] .loop-brow {
+  transform: translateY(-2px);
+}
+.loop-actor[data-gesture='scroll'] .loop-breathe {
+  animation: loop-sway 0.55s ease-in-out;
+}
+@keyframes loop-breath {
+  50% {
+    transform: translateY(-2px) scale(0.985, 1.025);
+  }
+}
+@keyframes loop-blink {
+  0%,
+  38%,
+  42%,
+  45%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  40%,
+  44%,
+  96% {
+    transform: scaleY(0.09);
+  }
+}
+@keyframes loop-wave {
+  25% {
+    transform: rotate(-22deg);
+  }
+  70% {
+    transform: rotate(13deg);
+  }
+}
+@keyframes loop-look {
+  0%,
+  100% {
+    transform: translateX(-2px);
+  }
+  50% {
+    transform: translateX(2px);
+  }
+}
+@keyframes loop-hop {
+  23% {
+    transform: scale(1.08, 0.9);
+  }
+  55% {
+    transform: translateY(-10px) rotate(-5deg);
+  }
+  82% {
+    transform: scale(1.04, 0.96);
+  }
+}
+@keyframes loop-boop {
+  26% {
+    transform: scale(1.07, 0.9);
+  }
+  67% {
+    transform: translateY(-5px) scale(0.97, 1.04);
+  }
+}
+@keyframes loop-sway {
+  40% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(2deg);
+  }
+}
+.loop-actor[data-still='true'] * {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loop-actor * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

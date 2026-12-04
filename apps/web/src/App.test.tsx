@@ -1,9 +1,10 @@
-import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import App from './App';
 
 const tonConnect = vi.hoisted(() => ({
+  openModal: vi.fn(() => Promise.resolve()),
   disconnect: vi.fn(() => Promise.resolve()),
   setConnectRequestParameters: vi.fn(),
 }));
@@ -27,6 +28,7 @@ const store = vi.hoisted(() => ({
   state: {
     loading: false,
     profile: {
+      season2_pilot: false,
       user: {
         id: 'user-id',
         telegram_id: 1084693264,
@@ -108,6 +110,7 @@ vi.mock('./store', () => ({
 vi.mock('./interactionGuards', () => ({ installInteractionGuards: () => vi.fn() }));
 vi.mock('./viewport', () => ({ installViewportBehavior: () => vi.fn() }));
 vi.mock('./telegram', () => ({
+  setBackAction: () => () => undefined,
   haptic: vi.fn(),
   initializeTelegram: () => true,
   isMockTelegram: () => false,
@@ -131,6 +134,7 @@ vi.mock('./features/pixels/PixelExperience', () => ({ PixelExperience: () => nul
 
 describe('App wallet restoration', () => {
   beforeEach(() => {
+    store.state.profile.season2_pilot = false;
     walletState.current = {
       account: {
         address: `0:${'22'.repeat(32)}`,
@@ -146,6 +150,28 @@ describe('App wallet restoration', () => {
     cleanup();
     vi.useRealTimers();
     vi.clearAllMocks();
+  });
+
+  it('opens the personal pyramid on ordinary launch only for the enabled profile', async () => {
+    walletState.current.account.address = store.state.profile.wallet.address;
+    const mounted = render(<App />);
+    expect(screen.getByText('BANK')).toBeTruthy();
+    store.state.profile.season2_pilot = true;
+    mounted.rerender(<App />);
+    expect(screen.getByRole('heading', { name: 'Пирамида' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Войти в пилот' }));
+    fireEvent.change(screen.getByLabelText('Взнос, GRAM'), { target: { value: '2,50' } });
+    expect(screen.getByText(/В банку · 2,25 GRAM/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Забрать' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Подтвердить' }));
+    expect(screen.getByText('Сейчас можно забрать')).toBeTruthy();
+    expect(screen.getByText('2,25 игр. GRAM')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Забрать' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Подтвердить' }));
+    expect(screen.getByText('Забрано 2,25 игр. GRAM')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Сезон 1' }));
+    expect(screen.getByText('BANK')).toBeTruthy();
+    expect(tonConnect.openModal).not.toHaveBeenCalled();
   });
 
   it('disconnects a stale browser wallet instead of reusing it for the profile', async () => {

@@ -90,6 +90,8 @@ class Settings(BaseSettings):
     # may sign in and wait, and at this moment the app opens for everyone with
     # no deploy — the launch happens by clock, not by somebody at a keyboard.
     launch_at: datetime | None = None
+    # Private S2 entry inside the normal Mini App. Zero leaves every player on S1.
+    season2_pilot_telegram_id: int = Field(default=0, ge=0)
     # Telegram publishes no list of message effects, and the community ones
     # disagree, so this is configurable and its failure is never fatal.
     result_effect_id: str = "5046509860389126442"

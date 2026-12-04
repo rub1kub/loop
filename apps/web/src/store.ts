@@ -682,7 +682,8 @@ export const useLoopStore = create<LoopState>((set, get) => ({
         results: hideDismissedResults(results),
         loading: false,
         activeTab: opensDuel ? 'duel' : opensTeam ? 'teams' : 'bank',
-        showOnboarding: profile.user.onboarding_enabled && !profile.user.onboarding_seen,
+        showOnboarding:
+          !profile.season2_pilot && profile.user.onboarding_enabled && !profile.user.onboarding_seen,
       });
     } catch (error) {
       set({

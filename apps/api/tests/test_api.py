@@ -68,6 +68,23 @@ async def add_wallet(app, telegram_id: int, byte: str = "2") -> Wallet:
 
 
 @pytest.mark.asyncio
+async def test_season2_entry_is_scoped_to_the_verified_telegram_user(client, monkeypatch) -> None:
+    owner = await authenticate(client, 701)
+    other = await authenticate(client, 702)
+
+    async def invited(headers):
+        response = await client.get("/api/v1/me?season=2&pilot=new", headers=headers)
+        assert response.status_code == 200
+        return response.json()["season2_pilot"]
+
+    assert not await invited(owner)
+    monkeypatch.setattr(get_settings(), "season2_pilot_telegram_id", 701)
+    assert await invited(owner)
+    assert not await invited(other)
+    assert (await client.get("/api/v1/me?season=2")).status_code == 401
+
+
+@pytest.mark.asyncio
 async def test_auth_profile_has_separate_bank_and_duel_domains(client) -> None:
     headers = await authenticate(client)
     me = await client.get("/api/v1/me", headers=headers)
