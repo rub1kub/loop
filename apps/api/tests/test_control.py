@@ -97,6 +97,13 @@ async def test_control_login_requires_one_time_owner_proof(client, app, monkeypa
     replay = await client.post("/api/v1/control/session", json=proof)
     assert replay.status_code == 401
 
+    missing_key = await client.post("/api/v1/control/challenge", json={})
+    proof["proof"]["payload"] = missing_key.json()["payload"]
+    del proof["publicKey"]
+    rejected = await client.post("/api/v1/control/session", json=proof)
+    assert rejected.status_code == 401
+    assert "set-cookie" not in rejected.headers
+
 
 @pytest.mark.asyncio
 async def test_control_overview_and_safe_transaction_preparation(client, app) -> None:

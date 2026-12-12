@@ -485,6 +485,8 @@ async def create_control_session(
     ):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "control challenge is invalid or used")
     try:
+        if body.public_key is None:
+            raise AuthenticationError("wallet public key is required")
         onchain_key = await request.app.state.ton_client.get_wallet_public_key(body.address)
         if not secrets.compare_digest(onchain_key.lower(), body.public_key.lower()):
             raise AuthenticationError("wallet public key mismatch")
