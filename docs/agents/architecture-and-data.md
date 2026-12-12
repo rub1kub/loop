@@ -148,30 +148,33 @@ Browser и API не могут выполнить admin действие без 
 
 ### Identity и social
 
-| Method   | Path                               | Назначение                                 |
-| -------- | ---------------------------------- | ------------------------------------------ |
-| `POST`   | `/auth/telegram`                   | проверить initData и выдать bearer session |
-| `GET`    | `/me`                              | profile, wallet, mode stats, PLUSH status  |
-| `PATCH`  | `/me/settings`                     | onboarding flags                           |
-| `POST`   | `/wallet/challenge`                | одноразовый TON proof payload              |
-| `POST`   | `/wallet/verify`                   | проверить и активировать внешний wallet    |
-| `GET`    | `/onchain/contracts/{mode}`        | live contract state + hash match           |
-| `GET`    | `/onchain/jettons/{jetton_master}` | доказать Jetton wallet и balance           |
-| `GET`    | `/referrals`                       | referral link, counts и reward history     |
-| `GET`    | `/rating`                          | вычисляемый season score, lists и pulse    |
-| `GET`    | `/teams/overview`                  | сезон, своя команда и общий список         |
-| `GET`    | `/teams/search`                    | поиск и постраничный список команд         |
-| `POST`   | `/teams`                           | создать команду                            |
-| `GET`    | `/teams/{slug}`                    | команда, права и заявки                    |
-| `PATCH`  | `/teams/{slug}`                    | оформление и режим вступления              |
-| `PUT`    | `/teams/{slug}/avatar`             | нормализовать и сохранить аватар           |
-| `DELETE` | `/teams/{slug}/avatar`             | удалить пользовательский аватар            |
-| `POST`   | `/teams/{slug}/join`               | войти или отправить заявку                 |
-| `POST`   | `/teams/{slug}/share`              | Telegram-карточка приглашения              |
-| `GET`    | `/invites/{code}`                  | preview прямого DUEL                       |
-| `POST`   | `/invites/{code}/accept`           | привязать invite к verified user wallet    |
+| Method   | Path                        | Назначение                                              |
+| -------- | --------------------------- | ------------------------------------------------------- |
+| `POST`   | `/auth/telegram`            | проверить initData и выдать bearer session              |
+| `GET`    | `/me`                       | профиль, доступ S2, кошелёк, статистика, `duel_fee_bps` |
+| `PATCH`  | `/me/settings`              | onboarding flags                                        |
+| `POST`   | `/wallet/challenge`         | одноразовый TON proof payload                           |
+| `POST`   | `/wallet/verify`            | проверить и активировать внешний wallet                 |
+| `GET`    | `/onchain/contracts/{mode}` | live contract state + hash match                        |
+| `GET`    | `/referrals`                | referral link, counts и reward history                  |
+| `GET`    | `/rating`                   | вычисляемый season score, lists и pulse                 |
+| `GET`    | `/teams/overview`           | сезон, своя команда и общий список                      |
+| `GET`    | `/teams/search`             | поиск и постраничный список команд                      |
+| `POST`   | `/teams`                    | создать команду                                         |
+| `GET`    | `/teams/{slug}`             | команда, права и заявки                                 |
+| `PATCH`  | `/teams/{slug}`             | оформление и режим вступления                           |
+| `PUT`    | `/teams/{slug}/avatar`      | нормализовать и сохранить аватар                        |
+| `DELETE` | `/teams/{slug}/avatar`      | удалить пользовательский аватар                         |
+| `POST`   | `/teams/{slug}/join`        | войти или отправить заявку                              |
+| `POST`   | `/teams/{slug}/share`       | Telegram-карточка приглашения                           |
+| `GET`    | `/invites/{code}`           | preview прямого DUEL                                    |
+| `POST`   | `/invites/{code}/accept`    | привязать invite к verified user wallet                 |
 
 `GET /onchain/contract` — скрытый legacy alias текущего DUEL diagnostics.
+
+В `/me` признак `season2_pilot` равен `app_open`. Комиссия новых заявок — `duel_fee_bps`.
+Для закэшированных клиентов оставлено поле `plush_brick` с той же комиссией, нулевым
+балансом и выключенными признаками. Запросов баланса нет. Маршрут проверки Jetton снят.
 
 ### BANK
 
@@ -379,7 +382,6 @@ position_id)`, `(network, contract, query_id)` и event identity уникаль�
 | TON            | network, provider URL/key, addresses/code hashes  |
 | BANK           | fee fallback, gas и зеркало maturity limit        |
 | DUEL           | fee fallback, signer pair, TTL, gas, boost limits |
-| PLUSH          | mainnet Jetton master/provider/min balance        |
 | monitoring     | metrics token, canary age/balance thresholds      |
 | infrastructure | PostgreSQL, Redis, domain, ACME                   |
 | web build      | API base, manifest URL, compile-time mock flag    |

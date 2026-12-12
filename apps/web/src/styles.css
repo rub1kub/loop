@@ -219,36 +219,6 @@ summary:focus-visible .disclosure-indicator {
   pointer-events: none;
 }
 
-.story-mark-plush {
-  position: relative;
-  overflow: hidden;
-  width: min(42vw, 168px);
-  height: auto;
-  aspect-ratio: 1;
-  margin-bottom: 26px;
-  border: 1px solid var(--line);
-  border-radius: 32px;
-  object-fit: cover;
-  opacity: 1;
-}
-
-.story-mark-plush img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.story-plush-motion {
-  opacity: 0;
-  transition: opacity 240ms var(--ease-apple);
-}
-
-.story-plush-motion.is-loaded {
-  opacity: 1;
-}
-
 .story-signal {
   margin: 0;
   color: var(--muted);
@@ -283,50 +253,6 @@ summary:focus-visible .disclosure-indicator {
 .story-footer {
   display: grid;
   gap: 24px;
-}
-
-.story-market-links {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.story-market-links a {
-  display: flex;
-  min-height: 50px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  border: 1px solid var(--edge);
-  border-radius: 14px;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 720;
-  letter-spacing: 0;
-  text-decoration: none;
-  transition:
-    border-color var(--motion-fast) ease,
-    background var(--motion-base) var(--ease-apple),
-    transform var(--motion-fast) var(--ease-apple);
-}
-
-.story-market-links a:active {
-  border-color: var(--dim);
-  background: var(--surface-active);
-  transform: scale(0.96);
-}
-
-.story-market-links small {
-  color: var(--dim);
-  font-size: 10px;
-  font-weight: 760;
-  letter-spacing: 0.16em;
-}
-
-.story-market-links span {
-  line-height: 1;
 }
 
 .story-dots {
@@ -2348,16 +2274,6 @@ details[open] > summary .disclosure-indicator svg {
   color: var(--ink);
 }
 
-.row-icon-mark {
-  overflow: hidden;
-}
-
-.row-icon-mark img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 .row-icon svg {
   width: 20px;
   height: 20px;
@@ -3508,13 +3424,6 @@ details[open] > summary .disclosure-indicator svg {
   line-height: 1.2;
 }
 
-.prelaunch-plush p {
-  margin: -8px 0 14px;
-  color: var(--dim);
-  font-size: 12.5px;
-  line-height: 1.5;
-}
-
 .prelaunch-board-head {
   display: flex;
   align-items: baseline;
@@ -3526,12 +3435,6 @@ details[open] > summary .disclosure-indicator svg {
   color: var(--muted);
   font-size: 11px;
   white-space: nowrap;
-}
-
-.prelaunch-markets {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
 }
 
 .prelaunch-link-actions {
@@ -3625,14 +3528,6 @@ details[open] > summary .disclosure-indicator svg {
   color: var(--dim);
   font-size: 13px;
   line-height: 1.5;
-}
-
-.prelaunch-plush-link {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
 }
 
 .prelaunch-footer {

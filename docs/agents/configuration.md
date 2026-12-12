@@ -127,7 +127,6 @@ Debug progress меняет только API-представление акти
 | `LOOP_DUEL_FEE_BPS`              | fallback до live control projection              |
 | `LOOP_DUEL_INVITE_SIGNING_KEY`   | private Ed25519 seed для address-bound permits   |
 | `LOOP_DUEL_INVITE_PUBLIC_KEY`    | публичная половина, должна совпасть с seed       |
-| `LOOP_DUEL_HOLDER_FEE_ENABLED`   | выдача holder-permit; только с v1.4 bytecode     |
 | `LOOP_OFFER_TTL_SECONDS`         | срок нового offer                                |
 | `LOOP_REVEAL_TTL_SECONDS`        | зеркало reveal window                            |
 | `LOOP_OFFER_GAS_NANO`            | open-offer gas buffer                            |
@@ -155,19 +154,11 @@ internal API, а `loop-duel-monitor.timer` следит за его возрас
 mainnet — `2678400` секунд (31 день); новый canary запускается вручную до истечения окна и после
 изменения DUEL-контракта, signer domain или сетевой конфигурации.
 
-## PLUSH BRICK
+## Комиссия DUEL
 
-| Переменная                       | Назначение                                      |
-| -------------------------------- | ----------------------------------------------- |
-| `LOOP_PLUSH_BRICK_MASTER`        | Jetton master                                   |
-| `LOOP_PLUSH_BRICK_NETWORK_ID`    | отдельная сеть проверки, сейчас mainnet `-239`  |
-| `LOOP_PLUSH_BRICK_TONCENTER_URL` | отдельный provider                              |
-| `LOOP_HOLDER_MIN_BALANCE_NANO`   | порог статуса holder                            |
-| `LOOP_PLUSH_BRICK_FEE_BPS`       | legacy/reserved поле; не источник live DUEL fee |
-
-Проверка PLUSH выполняется в mainnet. API выдаёт address-bound holder permit только когда
-`LOOP_DUEL_HOLDER_FEE_ENABLED=true`, а startup подтвердил поддержку этой схемы живым DUEL
-bytecode. Без обеих проверок скидка закрыта.
+Для новых ставок применяется обычная комиссия действующего контракта. Старые настройки
+токена и выдачи льготы не читаются. `holder_fee_supported` указывает на формат сообщения,
+не на скидку. Отдельная конфигурация доступа к S2 также не нужна.
 
 ## Рефералы, объявления и alerts
 

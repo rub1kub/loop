@@ -93,12 +93,14 @@ class ModeStatsView(BaseModel):
     total: int
 
 
-class PlushBrickView(BaseModel):
-    verified: bool
-    balance_nano: int
-    holder: bool
+class LegacyFeeView(BaseModel):
+    """Static compatibility fields for cached Mini Apps. No token data is queried."""
+
+    verified: bool = False
+    balance_nano: int = 0
+    holder: bool = False
     duel_fee_bps: int
-    fee_discount_active: bool
+    fee_discount_active: bool = False
 
 
 class DuelStakeLimitsView(BaseModel):
@@ -125,7 +127,8 @@ class ProfileView(BaseModel):
     wallet: WalletView | None
     bank: ModeStatsView
     duel: ModeStatsView
-    plush_brick: PlushBrickView
+    duel_fee_bps: int
+    plush_brick: LegacyFeeView
     duel_stake: DuelStakeLimitsView
     announcement: AnnouncementView | None = None
     # False puts the client on the waiting screen: signed in, counting down.
@@ -413,15 +416,6 @@ class ContractStateView(BaseModel):
     last_transaction_hash: str | None
     last_transaction_url: str | None
     wallet_balance_nano: int | None
-
-
-class JettonBalanceView(BaseModel):
-    network: int
-    owner_address: str
-    jetton_master: str
-    jetton_wallet: str | None
-    balance_nano: int
-    verified: bool
 
 
 class ActionIntent(BaseModel):

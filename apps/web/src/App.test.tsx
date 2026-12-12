@@ -46,13 +46,7 @@ const store = vi.hoisted(() => ({
       },
       bank: { active: 0, completed: 0, total: 0 },
       duel: { active: 0, completed: 0, total: 0 },
-      plush_brick: {
-        verified: false,
-        balance_nano: 0,
-        holder: false,
-        duel_fee_bps: 250,
-        fee_discount_active: false,
-      },
+      duel_fee_bps: 250,
       duel_stake: { min_stake_nano: 500_000_000, max_stake_nano: 500_000_000 },
       app_open: true,
       launch_at: null,
@@ -153,7 +147,7 @@ describe('App wallet restoration', () => {
     vi.clearAllMocks();
   });
 
-  it('opens the personal pyramid on ordinary launch only for the enabled profile', async () => {
+  it('opens S2 on ordinary launch for an admitted player and keeps training local', async () => {
     localStorage.setItem('loop:s2:welcome:1:user-id', 'done');
     walletState.current.account.address = store.state.profile.wallet.address;
     const mounted = render(<App />);

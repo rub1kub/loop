@@ -175,7 +175,7 @@ export function buildOpenOfferTransaction(
   if (tx.holder_fee_supported) {
     if (tx.holder_signature_hex) {
       if (tx.holder_signature_hex.length !== 128 || tx.holder_valid_until <= 0) {
-        throw new Error('Подтверждение владения PLUSH BRICK повреждено');
+        throw new Error('Повреждено разрешение на льготную комиссию DUEL');
       }
       body.storeMaybeRef(
         beginCell()

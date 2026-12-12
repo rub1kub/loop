@@ -52,7 +52,7 @@ DUEL_CANARY_MIN_WALLET_BALANCE = Gauge(
 )
 DUEL_FEE_EXEMPT_SETTLEMENTS = Gauge(
     "loop_duel_fee_exempt_settlements",
-    "Settled offers that waived the protocol fee with a PLUSH BRICK holder permit.",
+    "Settled offers that waived the protocol fee with a legacy holder permit.",
 )
 DUEL_FEE_EXEMPT_OPEN = Gauge(
     "loop_duel_fee_exempt_open",

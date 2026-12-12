@@ -48,12 +48,27 @@ export default function App() {
   const [tourFinished, setTourFinished] = useState('');
   const [challengeFor, setChallengeFor] = useState<{ uid: string; epoch: number } | null>(null);
   const personal =
-    state.profile?.season2_pilot === true && (!isMockTelegram() || import.meta.env.DEV);
+    state.profile?.app_open === true &&
+    state.profile.season2_pilot === true &&
+    (!isMockTelegram() || import.meta.env.DEV);
   const uid = state.profile?.user.id ?? '';
+  const hasActiveDuel = state.offers.some(
+    (offer) =>
+      ['pending_funding', 'open', 'reserved', 'matched'].includes(offer.state) &&
+      !state.duels.some(
+        (duel) =>
+          duel.offer_id === offer.onchain_offer_id &&
+          ['settled', 'refunded', 'expired'].includes(duel.state),
+      ),
+  );
   const welcome =
     personal &&
     (state.showOnboarding ||
-      (state.activeTab === 'bank' && tourFinished !== uid && tourProgress(uid) !== 'done'));
+      (state.activeTab === 'bank' &&
+        !hasActiveDuel &&
+        state.profile?.user.onboarding_enabled &&
+        tourFinished !== uid &&
+        tourProgress(uid) !== 'done'));
   const shellMode =
     state.loading || welcome ? 'launch' : pixelOpen ? 'canvas' : personal ? 'pilot' : 'legacy';
   useLayoutEffect(() => {
@@ -312,15 +327,7 @@ export default function App() {
         linked={state.profile.wallet}
         connected={wallet?.account ?? null}
         restored={connectionRestored}
-        activeDuel={state.offers.some(
-          (offer) =>
-            ['pending_funding', 'open', 'reserved', 'matched'].includes(offer.state) &&
-            !state.duels.some(
-              (duel) =>
-                duel.offer_id === offer.onchain_offer_id &&
-                ['settled', 'refunded', 'expired'].includes(duel.state),
-            ),
-        )}
+        activeDuel={hasActiveDuel}
         onDuel={() => state.setTab('duel')}
         onConnect={() =>
           void tonConnectUI
@@ -360,6 +367,7 @@ export default function App() {
         canvasSlotRef={personal ? setCanvasSlot : undefined}
         profile={state.profile}
         rating={state.rating}
+        bankPosition={state.bankPosition}
         bankHistory={state.bankHistory}
         duels={state.duels}
         onReplay={() => state.replayOnboarding()}

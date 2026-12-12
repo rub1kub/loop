@@ -1,5 +1,4 @@
 import secrets
-import time
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlsplit
 
@@ -44,9 +43,8 @@ from .schemas import (
     ContractStateView,
     DuelStakeLimitsView,
     InviteView,
-    JettonBalanceView,
+    LegacyFeeView,
     ModeStatsView,
-    PlushBrickView,
     PrelaunchLeaderView,
     PrelaunchView,
     PreparedResultShareView,
@@ -73,10 +71,6 @@ from .ton import TonProviderError, explorer_transaction_url, normalize_address
 
 logger = structlog.get_logger()
 router = APIRouter(prefix="/api/v1")
-# How long a confirmed PLUSH BRICK balance answers for the profile before the
-# indexer is asked again. Long enough to keep polling clients off the rate
-# limit, short enough that a fresh purchase shows within a minute.
-PLUSH_HOLDER_CACHE_TTL = 60.0
 MAX_TELEGRAM_AVATAR_BYTES = 1_000_000
 TELEGRAM_PHOTO_HOSTS = ("t.me", "telegram.me", "telegram.org", "telesco.pe", "cdn-telegram.org")
 
@@ -219,7 +213,7 @@ async def authenticate(body: TelegramAuthRequest, db: Db, settings: Config) -> A
 
 
 @router.get("/me", response_model=ProfileView)
-async def get_me(user: CurrentUser, db: Db, request: Request, settings: Config) -> ProfileView:
+async def get_me(user: CurrentUser, db: Db, settings: Config) -> ProfileView:
     wallet = await db.scalar(
         select(Wallet).where(Wallet.user_id == user.id, Wallet.active.is_(True))
     )
@@ -279,36 +273,6 @@ async def get_me(user: CurrentUser, db: Db, request: Request, settings: Config) 
             ),
         )
     )
-    plush_balance = 0
-    plush_verified = False
-    if wallet is not None and hasattr(request.app.state, "plush_ton_client"):
-        # Every open client polls this endpoint every few seconds, and each
-        # poll used to ask the indexer afresh. Past a handful of users that is
-        # a rate limit, the lookup fails, and the failure silently erased the
-        # holder flag: a person whose duels genuinely settle fee-free watched
-        # the screen claim 10% off them. Money never moved wrongly — the quote
-        # path verifies on its own — but a display should not flicker between
-        # truths depending on the provider's mood. So the last confirmed answer
-        # is kept per wallet: served while fresh, refreshed after a minute, and
-        # held onto when the provider fails, because ownership of a token does
-        # not vanish with a timeout.
-        cache: dict[str, tuple[float, int]] = request.app.state.plush_holder_cache
-        cached = cache.get(wallet.address)
-        age = (time.monotonic() - cached[0]) if cached else None
-        if cached is not None and age is not None and age < PLUSH_HOLDER_CACHE_TTL:
-            plush_balance, plush_verified = cached[1], True
-        else:
-            try:
-                plush = await request.app.state.plush_ton_client.get_jetton_wallet(
-                    wallet.address, settings.plush_brick_master
-                )
-                plush_balance = plush.balance_nano
-                plush_verified = True
-                cache[wallet.address] = (time.monotonic(), plush_balance)
-            except TonProviderError:
-                if cached is not None:
-                    plush_balance, plush_verified = cached[1], True
-    holder = plush_verified and plush_balance >= settings.holder_min_balance_nano
     duel_fee_bps = await effective_contract_fee(
         db,
         mode="duel",
@@ -316,10 +280,13 @@ async def get_me(user: CurrentUser, db: Db, request: Request, settings: Config) 
         address=settings.effective_duel_contract_address,
         fallback=settings.duel_fee_bps,
     )
+    # S2 is the public training UI. Keep the existing flag for cached clients,
+    # but never grant access beyond the normal Telegram launch gate.
+    app_open = settings.app_open_for(user.telegram_id)
     return ProfileView(
         user=user_view(user),
-        season2_pilot=0 < settings.season2_pilot_telegram_id == user.telegram_id,
-        app_open=settings.app_open_for(user.telegram_id),
+        season2_pilot=app_open,
+        app_open=app_open,
         launch_at=settings.launch_at,
         wallet=(
             WalletView(
@@ -351,16 +318,8 @@ async def get_me(user: CurrentUser, db: Db, request: Request, settings: Config) 
             min_stake_nano=2 * ((settings.min_pool_nano + 3) // 4),
             max_stake_nano=2 * (settings.max_pool_nano // 4),
         ),
-        plush_brick=PlushBrickView(
-            verified=plush_verified,
-            balance_nano=plush_balance,
-            holder=holder,
-            duel_fee_bps=duel_fee_bps,
-            # Active only when DuelEscrow v1.4 holder permits are enabled:
-            # against v1.3 bytecode a reported discount would disagree with
-            # the actual settlement, so startup refuses that combination.
-            fee_discount_active=settings.duel_holder_fee_enabled and holder,
-        ),
+        duel_fee_bps=duel_fee_bps,
+        plush_brick=LegacyFeeView(duel_fee_bps=duel_fee_bps),
     )
 
 
@@ -673,37 +632,6 @@ async def legacy_onchain_contract(
     settings: Config,
 ) -> ContractStateView:
     return await contract_state("duel", user, db, request, settings)
-
-
-@router.get("/onchain/jettons/{jetton_master}", response_model=JettonBalanceView)
-async def onchain_jetton(
-    jetton_master: str,
-    user: CurrentUser,
-    db: Db,
-    request: Request,
-    settings: Config,
-) -> JettonBalanceView:
-    if jetton_master != settings.plush_brick_master:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Этот токен не поддерживается")
-    wallet = await db.scalar(
-        select(Wallet).where(Wallet.user_id == user.id, Wallet.active.is_(True))
-    )
-    if wallet is None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "verified wallet required")
-    try:
-        state = await request.app.state.plush_ton_client.get_jetton_wallet(
-            wallet.address, jetton_master
-        )
-    except TonProviderError as exc:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
-    return JettonBalanceView(
-        network=settings.plush_brick_network_id,
-        owner_address=state.owner_address,
-        jetton_master=state.jetton_master,
-        jetton_wallet=state.wallet_address,
-        balance_nano=state.balance_nano,
-        verified=True,
-    )
 
 
 @router.get("/referrals", response_model=ReferralView)

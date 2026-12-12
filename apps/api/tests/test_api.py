@@ -13,12 +13,7 @@ from app.config import get_settings
 from app.models import User, Wallet
 from app.modules.bank.router import GRAM, maturity_limit
 from app.modules.duel.models import Duel, DuelOffer, DuelState, OfferState
-from app.ton import (
-    ContractAdminState,
-    ContractState,
-    JettonWalletState,
-    verify_holder_fee_permit,
-)
+from app.ton import ContractAdminState, ContractState
 
 
 def signed_init_data(
@@ -68,19 +63,18 @@ async def add_wallet(app, telegram_id: int, byte: str = "2") -> Wallet:
 
 
 @pytest.mark.asyncio
-async def test_season2_entry_is_scoped_to_the_verified_telegram_user(client, monkeypatch) -> None:
-    owner = await authenticate(client, 701)
-    other = await authenticate(client, 702)
-
-    async def invited(headers):
-        response = await client.get("/api/v1/me?season=2&pilot=new", headers=headers)
+async def test_public_season2_opens_on_ordinary_telegram_launch(client, monkeypatch) -> None:
+    # An obsolete single-player setting must not narrow the public rollout.
+    monkeypatch.setenv("LOOP_SEASON2_PILOT_TELEGRAM_ID", "701")
+    get_settings.cache_clear()
+    for telegram_id in (701, 702):
+        headers = await authenticate(client, telegram_id)
+        response = await client.get("/api/v1/me", headers=headers)
         assert response.status_code == 200
-        return response.json()["season2_pilot"]
-
-    assert not await invited(owner)
-    monkeypatch.setattr(get_settings(), "season2_pilot_telegram_id", 701)
-    assert await invited(owner)
-    assert not await invited(other)
+        profile = response.json()
+        assert profile["app_open"] is True
+        assert profile["season2_pilot"] is True
+        assert profile["wallet"] is None
     assert (await client.get("/api/v1/me?season=2")).status_code == 401
 
 
@@ -491,16 +485,6 @@ async def test_onchain_diagnostics_are_scoped_by_mode_and_network(client, app) -
         async def get_native_balance(self, address: str) -> int:
             return 456
 
-        async def get_jetton_wallet(
-            self, owner_address: str, jetton_master: str
-        ) -> JettonWalletState:
-            return JettonWalletState(
-                owner_address=owner_address,
-                jetton_master=jetton_master,
-                wallet_address="0:" + "4" * 64,
-                balance_nano=789,
-            )
-
         async def get_contract_admin_state(self, mode: str, address: str) -> ContractAdminState:
             del mode, address
             return ContractAdminState(
@@ -514,7 +498,6 @@ async def test_onchain_diagnostics_are_scoped_by_mode_and_network(client, app) -
 
     fake = FakeTonClient()
     app.state.ton_client = fake
-    app.state.plush_ton_client = fake
     headers = await authenticate(client)
     await add_wallet(app, 777000111)
     for mode in ("bank", "duel"):
@@ -526,18 +509,14 @@ async def test_onchain_diagnostics_are_scoped_by_mode_and_network(client, app) -
 
 
 @pytest.mark.asyncio
-async def test_holder_quote_issues_a_verifiable_fee_permit(client, app, monkeypatch) -> None:
+@pytest.mark.parametrize("mode", ["afk", "direct"])
+async def test_new_duel_offers_always_use_contract_fee(client, app, monkeypatch, mode) -> None:
+    # Old server environments must not re-enable the discount.
     monkeypatch.setenv("LOOP_DUEL_HOLDER_FEE_ENABLED", "true")
     get_settings.cache_clear()
-
-    class HolderPlushClient:
-        async def verified_jetton_balance(self, owner_address: str, jetton_master: str) -> int:
-            del owner_address, jetton_master
-            return 1
-
-    app.state.plush_ton_client = HolderPlushClient()
+    app.state.duel_holder_fee_supported = True
     headers = await authenticate(client)
-    wallet = await add_wallet(app, 777000111)
+    await add_wallet(app, 777000111)
     quote = await client.post(
         "/api/v1/duels/offers/quote",
         headers=headers,
@@ -546,63 +525,18 @@ async def test_holder_quote_issues_a_verifiable_fee_permit(client, app, monkeypa
             "chance_bps": 5000,
             "stake_nano": 1_000_000_000,
             "commitment_hex": "cd" * 32,
-            "mode": "afk",
+            "mode": mode,
         },
     )
-    assert quote.status_code == 201, quote.text
-    result = quote.json()
-    # The winner-if-won payout equals the pool: no protocol fee for holders.
-    assert result["offer"]["fee_exempt"] is True
-    assert result["offer"]["payout_nano"] == result["offer"]["total_pool_nano"]
-    tx = result["transaction"]
-    assert tx["holder_fee_supported"] is True
-    assert tx["holder_valid_until"] > 0
-    settings = get_settings()
-    assert verify_holder_fee_permit(
-        settings.duel_invite_public_key,
-        tx["holder_signature_hex"],
-        network=-3,
-        contract_address=tx["contract_address"],
-        offer_id=54321,
-        owner_address=wallet.address,
-        valid_until=tx["holder_valid_until"],
-    )
-
-
-@pytest.mark.asyncio
-async def test_non_holder_quote_keeps_the_fee_and_issues_no_permit(
-    client, app, monkeypatch
-) -> None:
-    monkeypatch.setenv("LOOP_DUEL_HOLDER_FEE_ENABLED", "true")
-    get_settings.cache_clear()
-
-    class EmptyPlushClient:
-        async def verified_jetton_balance(self, owner_address: str, jetton_master: str) -> int:
-            del owner_address, jetton_master
-            return 0
-
-    app.state.plush_ton_client = EmptyPlushClient()
-    headers = await authenticate(client)
-    await add_wallet(app, 777000111)
-    quote = await client.post(
-        "/api/v1/duels/offers/quote",
-        headers=headers,
-        json={
-            "offer_id": 54322,
-            "chance_bps": 5000,
-            "stake_nano": 1_000_000_000,
-            "commitment_hex": "ce" * 32,
-            "mode": "afk",
-        },
-    )
-    assert quote.status_code == 201, quote.text
+    assert quote.status_code == 201
     result = quote.json()
     assert result["offer"]["fee_exempt"] is False
     assert result["offer"]["payout_nano"] == 1_800_000_000
     tx = result["transaction"]
-    # The wire layout flag still tells the client to emit the v1.4 maybe-bit.
+    assert tx["fee_bps"] == 1000
     assert tx["holder_fee_supported"] is True
     assert tx["holder_signature_hex"] is None
+    assert tx["holder_valid_until"] == 0
 
 
 @pytest.mark.asyncio
@@ -1262,51 +1196,21 @@ async def test_a_quiet_night_produces_no_estimate_rather_than_days(client, app) 
 
 
 @pytest.mark.asyncio
-async def test_a_provider_timeout_does_not_erase_a_confirmed_holder(client, app) -> None:
-    # Every open client polls /me every few seconds, and each poll used to ask
-    # the indexer afresh. Past a handful of users that is a rate limit, and the
-    # failure silently flipped holder to false: a player whose duels genuinely
-    # settle fee-free watched the screen claim 10% off them. Ownership of a
-    # token does not vanish with a timeout.
-    from app.routes import PLUSH_HOLDER_CACHE_TTL
-    from app.ton import JettonWalletState, TonProviderError
-
-    calls = {"count": 0}
-
-    class FlakyPlushClient:
-        async def get_jetton_wallet(self, owner_address: str, jetton_master: str):
-            del owner_address, jetton_master
-            calls["count"] += 1
-            if calls["count"] > 1:
-                raise TonProviderError("rate limited")
-            return JettonWalletState(
-                owner_address="0:" + "5" * 64,
-                jetton_master="master",
-                wallet_address="0:" + "e" * 64,
-                balance_nano=10_054_226_191,
-            )
-
-    app.state.plush_ton_client = FlakyPlushClient()
-    app.state.plush_holder_cache = {}
+async def test_profile_quotes_normal_fee_without_token_lookup(client, app) -> None:
     headers = await authenticate(client, 777000555)
     await add_wallet(app, 777000555, byte="5")
-
-    first = (await client.get("/api/v1/me", headers=headers)).json()
-    assert first["plush_brick"]["holder"] is True
-
-    # Within the TTL the cache answers and the indexer is left alone.
-    second = (await client.get("/api/v1/me", headers=headers)).json()
-    assert second["plush_brick"]["holder"] is True
-    assert calls["count"] == 1
-
-    # Past the TTL the refresh fails — and the last confirmed answer stands.
-    for entry in list(app.state.plush_holder_cache):
-        stamp, balance = app.state.plush_holder_cache[entry]
-        app.state.plush_holder_cache[entry] = (stamp - PLUSH_HOLDER_CACHE_TTL - 1, balance)
-    third = (await client.get("/api/v1/me", headers=headers)).json()
-    assert calls["count"] == 2
-    assert third["plush_brick"]["holder"] is True
-    assert third["plush_brick"]["balance_nano"] == 10_054_226_191
+    assert not hasattr(app.state, "plush_ton_client")
+    profile = (await client.get("/api/v1/me", headers=headers)).json()
+    assert profile["duel_fee_bps"] == 1000
+    # Cached clients still require this object to decode /me.
+    assert profile["plush_brick"] == {
+        "holder": False,
+        "verified": False,
+        "balance_nano": 0,
+        "fee_discount_active": False,
+        "duel_fee_bps": profile["duel_fee_bps"],
+    }
+    assert (await client.get("/api/v1/onchain/jettons/test", headers=headers)).status_code == 404
 
 
 @pytest.mark.asyncio

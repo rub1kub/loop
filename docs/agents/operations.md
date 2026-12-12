@@ -276,7 +276,7 @@ API startup идемпотентно синхронизирует:
 - profile/menu button и attachment-side button проходят auth;
 - inline query поддерживается `getMe.supports_inline_queries`;
 - mobile становится fullscreen, desktop остаётся fullsize;
-- В публичной игре панели Telegram чёрные. В пилоте header совпадает с фоном, bottom bar с таб-баром.
+- В публичном S2 header Telegram совпадает с фоном, bottom bar с таб-баром.
 
 ## Безопасная диагностика
 

@@ -82,10 +82,6 @@ services:
 
   api:
     <<: *api-environment
-    env_file:
-      - .env.production
-      - path: /opt/loop/shared/season2-pilot.conf
-        required: false
     build:
       context: .
       dockerfile: deploy/Dockerfile.api

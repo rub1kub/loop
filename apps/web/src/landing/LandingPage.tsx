@@ -1,8 +1,9 @@
 import { useEffect, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 
+import { PyramidMark } from '../season2/PyramidMark';
+
 const telegramUrl = 'https://t.me/getloopbot?startapp';
 const githubUrl = 'https://github.com/rub1kub/loop';
-const plushBrickLogoUrl = 'https://tonsuite.org/assets/plush-brick-video.gif';
 
 const sourceAreas = [
   {
@@ -162,9 +163,8 @@ export function LandingPage() {
         </a>
         <nav aria-label="Навигация по странице">
           <a href="#open-source">GITHUB</a>
-          <a href="#bank">BANK</a>
+          <a href="#bank">ПИРАМИДА</a>
           <a href="#duel">DUEL</a>
-          <a href="#plush-brick">PLUSH BRICK</a>
         </nav>
         <ExternalLink className="landing-header__cta" href={telegramUrl}>
           Запустить
@@ -179,7 +179,7 @@ export function LandingPage() {
             <h1>
               Зайди. <span>Дальше — твой ход.</span>
             </h1>
-            <p>В LOOP есть очередь BANK и дуэли 50/50. Всё открывается прямо в Telegram.</p>
+            <p>Пирамида — тренировка с игровыми GRAM. В дуэлях ставки настоящие.</p>
             <div className="landing-actions">
               <ExternalLink className="landing-button landing-button--light" href={telegramUrl}>
                 <TelegramIcon />
@@ -195,7 +195,7 @@ export function LandingPage() {
 
           <div
             className="landing-hero__art"
-            aria-label="BANK и DUEL образуют LOOP"
+            aria-label="Пирамида и DUEL образуют LOOP"
             onPointerMove={updatePointer}
             onPointerLeave={resetPointer}
           >
@@ -203,7 +203,7 @@ export function LandingPage() {
               <div className="landing-orbit landing-orbit--outer" />
               <div className="landing-orbit landing-orbit--inner" />
               <InfinityMark />
-              <span className="landing-orbit__label landing-orbit__label--bank">BANK</span>
+              <span className="landing-orbit__label landing-orbit__label--bank">ПИРАМИДА</span>
               <span className="landing-orbit__label landing-orbit__label--duel">DUEL</span>
               <div className="landing-pulse" />
             </div>
@@ -280,32 +280,20 @@ export function LandingPage() {
         <section className="landing-bank" id="bank">
           <div className="landing-section-copy" data-reveal>
             <span className="landing-index">01</span>
-            <span className="landing-eyebrow">BANK</span>
-            <h2>Встань в очередь.</h2>
-            <p>
-              Выбираешь сумму и цель — получаешь место. Новые взносы сначала пополняют позиции тех,
-              кто вошёл раньше.
-            </p>
+            <span className="landing-eyebrow">ПИРАМИДА</span>
+            <h2>Попробуй без денег.</h2>
+            <p>Открой позицию, долей или забери часть. Сумма меняется с каждым ходом.</p>
             <div className="landing-facts">
-              <span>Твоё место</span>
-              <span>Цель</span>
-              <span>До выплаты</span>
+              <span>Вход</span>
+              <span>Доливка</span>
+              <span>Выход</span>
             </div>
-            <small>Нет новых позиций — очередь стоит. Выплата не гарантирована.</small>
+            <small>Позиция хранится на этом устройстве. Перевода в кошелёк нет.</small>
           </div>
 
           <div className="landing-jar-stage" data-reveal>
             <div className="landing-jar-glow" />
-            <img
-              src="/assets/living-jar.webp"
-              width="900"
-              height="1015"
-              alt="Стеклянная банка LOOP, наполненная движущимся песком"
-            />
-            <div className="landing-jar-caption">
-              <span>ДО ЦЕЛИ</span>
-              <strong>62%</strong>
-            </div>
+            <PyramidMark value={0n} />
           </div>
         </section>
 
@@ -341,53 +329,6 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="landing-plush" id="plush-brick">
-          <div className="landing-plush__mark" data-reveal>
-            <ExternalLink className="landing-plush__logo-link" href="https://plushbrick.fun/">
-              <img
-                className="landing-plush__logo"
-                src={plushBrickLogoUrl}
-                alt="Анимированный логотип PLUSH BRICK"
-                width="800"
-                height="800"
-                loading="lazy"
-                decoding="async"
-              />
-            </ExternalLink>
-            <span className="landing-plush__network">ЭКОСИСТЕМА TON SUITE</span>
-          </div>
-
-          <div className="landing-section-copy" data-reveal>
-            <span className="landing-index">03</span>
-            <span className="landing-eyebrow">PLUSH BRICK</span>
-            <h2>PLUSH BRICK замыкает круг.</h2>
-            <p>
-              Его роль в LOOP — освободить держателей от комиссии LOOP. Часть дохода приложения
-              будет направляться на выкуп PLUSH BRICK с рынка.
-            </p>
-            <div className="landing-plush__steps">
-              <div>
-                <span>0%</span>
-                <p>Комиссия LOOP для держателей</p>
-              </div>
-              <div>
-                <span>↻</span>
-                <p>Часть дохода — на рыночный выкуп</p>
-              </div>
-              <div>
-                <span>✓</span>
-                <p>Статус подтверждается через кошелёк</p>
-              </div>
-            </div>
-            <div className="landing-inline-links">
-              <ExternalLink href="https://plushbrick.fun/">
-                Сайт PLUSH BRICK
-                <ArrowIcon />
-              </ExternalLink>
-            </div>
-          </div>
-        </section>
-
         <section className="landing-proof">
           <div className="landing-proof__heading" data-reveal>
             <span className="landing-eyebrow">ПРОВЕРКА</span>
@@ -407,7 +348,7 @@ export function LandingPage() {
             <article data-reveal>
               <span>03</span>
               <h3>История — в TON</h3>
-              <p>BANK и DUEL можно сверить с сетью.</p>
+              <p>В сети видны операции DUEL и первого сезона BANK.</p>
             </article>
           </div>
         </section>
@@ -433,10 +374,9 @@ export function LandingPage() {
         <nav aria-label="Ссылки экосистемы">
           <ExternalLink href="https://t.me/getloopbot">Telegram</ExternalLink>
           <ExternalLink href="https://tonsuite.org/">TON Suite</ExternalLink>
-          <ExternalLink href="https://plushbrick.fun/">PLUSH BRICK</ExternalLink>
           <ExternalLink href="https://github.com/rub1kub/loop">GitHub</ExternalLink>
         </nav>
-        <p>В BANK нет гарантированной выплаты. В DUEL можно проиграть.</p>
+        <p>В Пирамиде — игровые GRAM. В DUEL можно потерять ставку.</p>
         <div>
           <a href="/privacy.html">Конфиденциальность</a>
           <a href="/terms.html">Условия</a>

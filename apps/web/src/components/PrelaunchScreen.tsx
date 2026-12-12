@@ -7,18 +7,6 @@ import type { Prelaunch } from '../types';
 
 const SHARE_TEXT = 'LOOP открывается 5 августа в 19:30 МСК. Займи место до толпы — вот моя ссылка.';
 
-// The same deep links the onboarding uses — one referral market per button.
-const PLUSH_MARKETS = [
-  {
-    name: 'dTrade',
-    url: 'https://t.me/dtrade?start=1IPvnLpaEN_EQAJ40p3zlCoomgANMQ4u5eIktLMZtWP87GGKDKlyW_EZBwt',
-  },
-  {
-    name: 'RedoTrade',
-    url: 'https://t.me/redotrade?start=rubikub-EQAJ40p3zlCoomgANMQ4u5eIktLMZtWP87GGKDKlyW_EZBwt',
-  },
-] as const;
-
 interface Remaining {
   days: string;
   hours: string;
@@ -192,22 +180,6 @@ export function PrelaunchScreen({ prelaunch }: { prelaunch: Prelaunch }) {
             ))}
           </ol>
         )}
-      </section>
-
-      <section className="prelaunch-plush">
-        <h2>PLUSH BRICK · комиссия 0%</h2>
-        <p>Держателям LOOP не стоит ничего. Токен выкупается с рынка.</p>
-        <div className="prelaunch-markets">
-          {PLUSH_MARKETS.map((market) => (
-            <button
-              key={market.name}
-              className="secondary-button"
-              onClick={() => openPlatformLink(market.url, true)}
-            >
-              {market.name}
-            </button>
-          ))}
-        </div>
       </section>
 
       <footer className="prelaunch-footer">

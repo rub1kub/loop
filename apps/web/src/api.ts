@@ -68,13 +68,7 @@ const profileSchema = z.object({
     .object({ text: z.string(), url: z.string().nullable().default(null) })
     .nullable()
     .default(null),
-  plush_brick: z.object({
-    verified: z.boolean(),
-    balance_nano: z.number(),
-    holder: z.boolean(),
-    duel_fee_bps: z.number(),
-    fee_discount_active: z.boolean(),
-  }),
+  duel_fee_bps: z.number().int().min(0).max(10_000),
   duel_stake: z.object({ min_stake_nano: z.number(), max_stake_nano: z.number() }),
   app_open: z.boolean(),
   season2_pilot: z.boolean().optional(),

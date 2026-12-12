@@ -181,9 +181,9 @@ valid_until)`, подпись — тот же `inviteSignerPublicKey`;
 - невалидный или просроченный permit отвергает всё открытие (`InvalidHolderPermit=134`,
   `HolderPermitExpired=135`) — молчаливого «взяли комиссию всё равно» нет;
 - v1.3 не принимает тела с maybe-bit, поэтому клиент строит layout строго по
-  `holder_fee_supported` из ответа API, а backend включает выдачу permits только флагом
-  `LOOP_DUEL_HOLDER_FEE_ENABLED`, который production startup сверяет с живым
-  `holderFeeSupported`.
+  `holder_fee_supported` из ответа API. Для новых ставок API не выдаёт разрешений.
+  При поддержке maybe-ref передаётся пустая ссылка. Существующие разрешения и их
+  обработка в chain worker сохраняются.
 
 ### Domain separation
 

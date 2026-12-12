@@ -6,7 +6,7 @@ for (const [width, height] of [
   [430, 960],
   [1280, 850],
 ]) {
-  test(`personal shell: five stable tabs at ${width}×${height}`, async ({ page }, testInfo) => {
+  test(`public S2: five stable tabs at ${width}×${height}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: width === 320 ? 'reduce' : 'no-preference' });
     const errors: string[] = [];
@@ -65,6 +65,18 @@ for (const [width, height] of [
     await page.getByRole('button', { name: 'Закрыть полотно' }).click();
     await expect(canvas).toBeVisible();
     await expect(shell).toHaveAttribute('data-pilot-world', 'profile');
+    await page.getByText('Кошелёк и история', { exact: true }).click();
+    await expect(page.getByRole('region', { name: 'Позиция BANK' })).toContainText(
+      'Собрано частично',
+    );
+    await expect(page.getByRole('link', { name: /BANK .*позиция/ })).toHaveAttribute(
+      'href',
+      /\/transaction\/demo-bank-funding$/,
+    );
+    await expect(shell.getByText(/PLUSH BRICK|PBRICK|dTrade|RedoTrade/i)).toHaveCount(0);
+    await page.reload();
+    await expect(nav.getByRole('button', { name: 'Пирамида' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Дальше', exact: true })).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 }

@@ -90,8 +90,6 @@ class Settings(BaseSettings):
     # may sign in and wait, and at this moment the app opens for everyone with
     # no deploy — the launch happens by clock, not by somebody at a keyboard.
     launch_at: datetime | None = None
-    # Private S2 entry inside the normal Mini App. Zero leaves every player on S1.
-    season2_pilot_telegram_id: int = Field(default=0, ge=0)
     # Telegram publishes no list of message effects, and the community ones
     # disagree, so this is configurable and its failure is never fatal.
     result_effect_id: str = "5046509860389126442"
@@ -100,11 +98,6 @@ class Settings(BaseSettings):
     referral_effect_id: str = "5159385139981059251"
     duel_invite_signing_key: SecretStr = SecretStr("")
     duel_invite_public_key: str = ""
-    # Holder fee exemption may only be enabled against DuelEscrow v1.4+
-    # bytecode: v1.3 stores one global fee, so an advertised discount would
-    # disagree with the actual settlement. Production startup verifies the
-    # live contract reports holder-fee support before serving quotes.
-    duel_holder_fee_enabled: bool = False
     # Legacy names are read during the one-release migration window.
     ton_contract_address: str = ""
     ton_contract_code_hash: str = ""
@@ -115,10 +108,6 @@ class Settings(BaseSettings):
     min_pool_nano: int = 1_000_000_000
     max_pool_nano: int = 100_000_000_000
 
-    plush_brick_master: str = "EQAJ40p3zlCoomgANMQ4u5eIktLMZtWP87GGKDKlyW_EZBwt"
-    plush_brick_network_id: int = -239
-    plush_brick_toncenter_url: str = "https://toncenter.com"
-    holder_min_balance_nano: int = 1
     # Меньше этой суммы заявку на вывод рефералки не примем: перевод стоит газ,
     # и просить перевести пыль дороже, чем она сама.
     referral_min_payout_nano: int = 500_000_000
@@ -127,7 +116,6 @@ class Settings(BaseSettings):
     # такого человека протокол не зарабатывает ничего: это осознанная сделка,
     # а не настройка «на всякий случай».
     referral_special_bps: str = ""
-    plush_brick_fee_bps: int = 0
 
     # The in-app announcement. Two thirds of the audience opens the mini app
     # straight from a link and never presses Start in the bot, so Telegram

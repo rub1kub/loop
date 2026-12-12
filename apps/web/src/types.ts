@@ -124,20 +124,12 @@ export interface ModeStats {
   total: number;
 }
 
-export interface PlushBrick {
-  verified: boolean;
-  balance_nano: number;
-  holder: boolean;
-  duel_fee_bps: number;
-  fee_discount_active: boolean;
-}
-
 export interface Profile {
   user: User;
   wallet: Wallet | null;
   bank: ModeStats;
   duel: ModeStats;
-  plush_brick: PlushBrick;
+  duel_fee_bps: number;
   duel_stake: { min_stake_nano: number; max_stake_nano: number };
   announcement: Announcement | null;
   /** False keeps the client on the waiting screen: signed in, counting down. */

@@ -733,7 +733,7 @@ def holder_fee_permit_hash(
     owner_address: str,
     valid_until: int,
 ) -> bytes:
-    """Domain-separated digest of a PLUSH BRICK holder fee exemption.
+    """Domain-separated digest of a legacy holder fee exemption.
 
     Mirrors `holderFeeHash` in DuelEscrow v1.4: the permit binds the network,
     contract, on-chain offer id, owner wallet and expiry, so it cannot be

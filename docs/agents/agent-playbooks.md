@@ -245,7 +245,7 @@ Wrappers обновляются штатной Acton-командой при и�
 1. BANK зависит от последующих взносов; owner powers и отсутствие гарантии описаны публично;
 2. profile reward `100` и monthly rating referral score `25` остаются разными счётчиками;
 3. без Telegram доступен лендинг, а `/control` — отдельная browser-поверхность владельца;
-4. PLUSH BRICK fee-free исполняет DuelEscrow 1.5; первый ручной выкуп и сжигание подтверждены;
+4. Выдача льгот DUEL прекращена. Не ломать верификацию ранее подписанных разрешений;
 5. mainnet активен, но независимого внешнего аудита контрактов нет;
 6. direct-invite signer immutable и меняется только новым deployment;
 7. mainnet DUEL canary нельзя запускать testnet aliases; выделенные low-value ключи хранятся

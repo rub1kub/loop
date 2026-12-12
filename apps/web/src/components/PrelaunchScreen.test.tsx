@@ -57,10 +57,7 @@ describe('PrelaunchScreen', () => {
     expect(screen.getByText('5% с каждого взноса приглашённых. Навсегда.')).toBeInTheDocument();
     expect(screen.getByText('@akxiemy')).toBeInTheDocument();
     expect(screen.getByText('Уже внутри: 41')).toBeInTheDocument();
-    // Покупка кирпича ведёт на маркеты, а не на сайт.
-    expect(screen.getByRole('button', { name: 'dTrade' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'RedoTrade' })).toBeInTheDocument();
-    expect(screen.getByText(/выкупается с рынка/)).toBeInTheDocument();
+    expect(screen.queryByText(/PLUSH BRICK|dTrade|RedoTrade|выкупается с рынка/i)).toBeNull();
     // Ranked second in the list even though rank says third overall.
     expect(screen.getByText(/место №3/)).toBeInTheDocument();
   });

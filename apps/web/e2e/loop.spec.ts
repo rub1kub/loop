@@ -204,7 +204,8 @@ test('BANK, DUEL, РЕЙТИНГ and ПРОФИЛЬ remain usable above the Tele
   await expect(page.getByText('PLUSH BRICK')).not.toBeVisible();
   await page.getByText('ПОДКЛЮЧЕНИЕ И ИСТОРИЯ').click();
   await expect(page.locator('.profile-proof-details .disclosure-close-label')).toBeVisible();
-  await expect(page.getByText('PLUSH BRICK')).toBeVisible();
+  await expect(page.getByText('PLUSH BRICK')).toHaveCount(0);
+  await expect(page.getByText('ПОСЛЕДНИЕ ОПЕРАЦИИ')).toBeVisible();
   const tabBar = page.getByRole('navigation', { name: 'Основная навигация' });
   const tabBox = await tabBar.boundingBox();
   const profileBox = await page.locator('.screen-stage').boundingBox();

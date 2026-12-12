@@ -40,13 +40,7 @@ const profile: Profile = {
   wallet: null,
   bank: { active: 0, completed: 0, total: 0 },
   duel: { active: 0, completed: 0, total: 0 },
-  plush_brick: {
-    verified: false,
-    balance_nano: 0,
-    holder: false,
-    duel_fee_bps: 250,
-    fee_discount_active: false,
-  },
+  duel_fee_bps: 250,
   duel_stake: { min_stake_nano: 500000000, max_stake_nano: 500000000 },
   announcement: null,
   app_open: true,
@@ -93,7 +87,7 @@ describe('ProfileScreen', () => {
     expect(revokeObjectUrl).toHaveBeenCalledWith('blob:loop-avatar');
   });
 
-  it('uses the full-colour PLUSH BRICK artwork', () => {
+  it('keeps wallet history without a token check or promotion', () => {
     const { container } = render(
       <ProfileScreen
         profile={profile}
@@ -105,10 +99,10 @@ describe('ProfileScreen', () => {
       />,
     );
 
-    expect(container.querySelector('.row-icon-mark img')).toHaveAttribute(
-      'src',
-      '/assets/plush-brick-mark-color.webp',
-    );
+    fireEvent.click(screen.getByText('ПОДКЛЮЧЕНИЕ И ИСТОРИЯ'));
+    expect(screen.getByText('ПОСЛЕДНИЕ ОПЕРАЦИИ')).toBeVisible();
+    expect(container.querySelector('img[src*="plush"]')).toBeNull();
+    expect(screen.queryByText(/PLUSH BRICK|Владение подтверждено/)).toBeNull();
   });
 
   it('describes the referral action as a direct invitation', () => {

@@ -53,14 +53,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.challenge_store = RedisChallengeStore(app.state.redis)
     app.state.http = httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=3.0))
     app.state.ton_client = TonClient(app.state.http, settings)
-    app.state.plush_ton_client = TonClient(
-        app.state.http,
-        settings,
-        base_url=settings.plush_brick_toncenter_url,
-    )
-    # Last confirmed PLUSH BRICK balance per wallet, so the profile neither
-    # hammers the indexer on every poll nor forgets a holder when it times out.
-    app.state.plush_holder_cache = {}
     if settings.app_env == "production":
         contracts = {
             "BANK": (settings.bank_contract_address, settings.bank_contract_code_hash),
@@ -99,15 +91,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             )
         ):
             raise RuntimeError("configured DUEL contract domain mismatch")
-        if settings.duel_holder_fee_enabled and not duel_domain.holder_fee_supported:
-            raise RuntimeError(
-                "holder fee exemption is enabled but the live DUEL contract "
-                "does not support holder permits"
-            )
-        # The open-message wire layout belongs to the contract, not to the
-        # feature flag: a v1.4 deployment expects the trailing maybe-bit even
-        # when we issue no permits. Deriving it from the flag would turn
-        # disabling the feature into a total DUEL outage.
+        # The deployed ABI requires a trailing maybe-bit even without a permit.
         app.state.duel_holder_fee_supported = duel_domain.holder_fee_supported
     app.state.bot = None
     app.state.dispatcher = None

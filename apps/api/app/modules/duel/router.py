@@ -29,7 +29,6 @@ from ...ton import (
     TonProviderError,
     explorer_transaction_url,
     sign_direct_accept_permit,
-    sign_holder_fee_permit,
 )
 from .math import canonical_duel_terms, payout_after_fee
 from .models import (
@@ -278,20 +277,9 @@ async def create_offer_quote(
         address=contract_address,
         fallback=settings.duel_fee_bps,
     )
-    fee_exempt = False
-    if settings.duel_holder_fee_enabled:
-        # The exemption is proven on chain by a signed permit, so the quote
-        # verifies mainnet PLUSH BRICK ownership before promising a fee-free
-        # payout. A provider outage fails open to the normal fee: the player
-        # keeps the exact terms shown, never better on screen than on chain.
-        try:
-            balance = await request.app.state.plush_ton_client.verified_jetton_balance(
-                wallet.address, settings.plush_brick_master
-            )
-            fee_exempt = balance >= settings.holder_min_balance_nano
-        except TonProviderError:
-            fee_exempt = False
-    payout = total_pool if fee_exempt else payout_after_fee(total_pool, fee_bps)
+    # New offers always use the current contract fee. Pre-existing permits
+    # are still verified by the chain worker against the original terms.
+    payout = payout_after_fee(total_pool, fee_bps)
     if body.mode == "direct" and invitation is None:
         creator_invite_id = secrets.token_hex(32)
     offer = DuelOffer(
@@ -307,7 +295,7 @@ async def create_offer_quote(
         stake_nano=stake,
         opponent_stake_nano=opponent_stake,
         fee_bps=fee_bps,
-        fee_exempt=fee_exempt,
+        fee_exempt=False,
         payout_nano=payout,
         commitment_hex=body.commitment_hex,
         invite_id_hex=creator_invite_id,
@@ -356,18 +344,6 @@ async def create_offer_quote(
             invited_address=wallet.address,
             valid_until=direct_valid_until,
         )
-    holder_valid_until = 0
-    holder_signature_hex: str | None = None
-    if fee_exempt:
-        holder_valid_until = int((now + timedelta(minutes=5)).timestamp())
-        holder_signature_hex = sign_holder_fee_permit(
-            settings.duel_invite_signing_key.get_secret_value(),
-            network=offer.network,
-            contract_address=offer.contract_address,
-            offer_id=offer.onchain_offer_id,
-            owner_address=wallet.address,
-            valid_until=holder_valid_until,
-        )
     await db.commit()
     await db.refresh(offer)
     return OfferQuoteResponse(
@@ -393,13 +369,7 @@ async def create_offer_quote(
             direct_counter_offer_id=(counter.onchain_offer_id if invitation and counter else 0),
             direct_valid_until=direct_valid_until,
             direct_signature_hex=direct_signature_hex,
-            holder_fee_supported=getattr(
-                request.app.state,
-                "duel_holder_fee_supported",
-                settings.duel_holder_fee_enabled,
-            ),
-            holder_valid_until=holder_valid_until,
-            holder_signature_hex=holder_signature_hex,
+            holder_fee_supported=getattr(request.app.state, "duel_holder_fee_supported", False),
         ),
     )
 

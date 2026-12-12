@@ -15,7 +15,7 @@ import {
 } from '@phosphor-icons/react';
 import { useTonConnectUI, useTonWallet } from '@tonconnect/ui-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { api } from '../api';
 import { humanError } from '../errors';
@@ -32,7 +32,6 @@ import type { BankPosition, Duel, Profile, Rating, Referral } from '../types';
 import { DisclosureIndicator } from './DisclosureIndicator';
 
 import { friendlyAddress } from '../address';
-import { celebrate } from '../celebrate';
 
 function shortAddress(address: string): string {
   return `${address.slice(0, 7)}…${address.slice(-5)}`;
@@ -77,6 +76,7 @@ const demoReferral: Referral = {
 export function ProfileScreen({
   profile,
   rating,
+  bankPosition,
   bankHistory,
   duels,
   onReplay,
@@ -85,6 +85,7 @@ export function ProfileScreen({
 }: {
   profile: Profile;
   rating: Rating | null;
+  bankPosition?: BankPosition | null;
   bankHistory: BankPosition[];
   duels: Duel[];
   onReplay: () => void;
@@ -168,15 +169,9 @@ export function ProfileScreen({
     else await navigator.clipboard.writeText(referral.url);
   }
 
-  // Becoming a holder is the moment DUEL's fee drops to zero — worth a smaller
-  // mark than a payout, but it should not pass in silence.
-  const wasHolder = useRef(profile.plush_brick.holder);
-  useEffect(() => {
-    if (profile.plush_brick.holder && !wasHolder.current) celebrate('spark');
-    wasHolder.current = profile.plush_brick.holder;
-  }, [profile.plush_brick.holder]);
-
-  const recentBank = bankHistory.find((item) => item.proof_url);
+  const recentBank = bankPosition?.proof_url
+    ? bankPosition
+    : bankHistory.find((item) => item.proof_url);
   const recentDuel = duels.find((item) => item.settlement_proof_url);
   const personal = usePersonalSeason();
   const displayedAvatarUrl = isMockTelegram() ? profile.user.photo_url : avatarUrl;
@@ -191,7 +186,13 @@ export function ProfileScreen({
       <article>
         <strong>{profile.bank.completed}</strong>
         <span>BANK · ВЫПЛАЧЕНО</span>
-        <small>{profile.bank.active ? `${profile.bank.active} в работе` : 'нет активных'}</small>
+        <small>
+          {personal
+            ? 'Сезон завершён'
+            : profile.bank.active
+              ? `${profile.bank.active} в работе`
+              : 'нет активных'}
+        </small>
       </article>
       <article>
         <strong>{profile.duel.completed}</strong>
@@ -273,7 +274,7 @@ export function ProfileScreen({
         <span>
           {personal ? (
             referral ? (
-              `Тебе начисляется ${String(referral.share_bps / 100).replace('.', ',')}% со взносов друзей.`
+              'В тренировке реферальные выплаты не начисляются.'
             ) : (
               'Загружаем данные…'
             )
@@ -396,26 +397,36 @@ export function ProfileScreen({
             <ArrowRight aria-hidden="true" />
           </button>
 
-          <div className="section-label">
-            <span>PLUSH BRICK</span>
-          </div>
-          <div className="profile-row static-row">
-            <span className="row-icon row-icon-mark">
-              <img src="/assets/plush-brick-mark-color.webp" alt="" width={40} height={40} />
-            </span>
-            <div>
-              <b>{profile.plush_brick.holder ? 'Владение подтверждено' : 'Токен не найден'}</b>
-              <small>
-                {!profile.plush_brick.verified
-                  ? 'Проверка временно недоступна'
-                  : profile.plush_brick.fee_discount_active
-                    ? 'Комиссия DUEL 0% — ты держатель PLUSH BRICK'
-                    : `Комиссия DUEL ${String(profile.plush_brick.duel_fee_bps / 100).replace('.', ',')}%`}
-              </small>
-            </div>
-            <ShieldCheck aria-hidden="true" />
-          </div>
-
+          {personal && bankPosition && (
+            <section aria-label="Позиция BANK">
+              <div className="section-label">
+                <span>BANK · Сезон завершён</span>
+              </div>
+              <dl className="detail-list">
+                <div>
+                  <dt>Твой взнос</dt>
+                  <dd>{formatGram(bankPosition.principal_nano, 3)} GRAM</dd>
+                </div>
+                <div>
+                  <dt>Собрано</dt>
+                  <dd>
+                    {formatGram(bankPosition.funded_amount_nano, 3)} из{' '}
+                    {formatGram(bankPosition.target_payout_nano, 3)} GRAM
+                  </dd>
+                </div>
+                {bankPosition.queue_position !== null && (
+                  <div>
+                    <dt>Место в очереди</dt>
+                    <dd>№{bankPosition.queue_position}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>Состояние</dt>
+                  <dd>{bankStatus[bankPosition.current_status]}</dd>
+                </div>
+              </dl>
+            </section>
+          )}
           <div className="section-label">
             <span>ПОСЛЕДНИЕ ОПЕРАЦИИ</span>
           </div>
@@ -536,6 +547,15 @@ export function ProfileScreen({
     </section>
   );
 }
+
+const bankStatus: Record<BankPosition['current_status'], string> = {
+  pending_confirmation: 'Взнос не подтверждён',
+  queued: 'В очереди',
+  partially_funded: 'Собрано частично',
+  completed: 'Цель собрана',
+  payout_sent: 'Выплата отправлена',
+  failed: 'Взнос не подтверждён',
+};
 
 function ProofRow({ mode, title, url }: { mode: string; title: string; url: string | null }) {
   const content = (

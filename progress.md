@@ -339,3 +339,11 @@ re-entry, explicit new round, local share card and strict DUEL challenge matchin
 Checked all five tabs in mobile Chromium/WebKit and desktop Chromium at widths 320–1280.
 Physical Telegram WebView, external wallet and native share acceptance remain manual.
 No new money flow, shared pool, contract or data migration in this release.
+
+## Public S2 and standard DUEL fees
+
+The authenticated app-open gate now selects S2 for every player. Training remains local.
+The profile keeps BANK position details and proof. New DUEL quotes use the contract fee;
+token lookups and new exemptions are disabled, old permits remain verifiable.
+Checked all five tabs, BANK proof and reload in Chromium and WebKit at 320–1280 px.
+Legacy e2e/loop.spec.ts expects an obsolete BANK heading on the season-one mock screen.

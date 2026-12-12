@@ -117,6 +117,7 @@ async def test_closed_beta_gates_the_product_but_not_the_door(client, monkeypatc
     assert waiting.status_code == 200, waiting.text
     me = await client.get("/api/v1/me", headers=headers_for(waiting))
     assert me.json()["app_open"] is False
+    assert me.json()["season2_pilot"] is False
     assert me.json()["launch_at"] == "2100-01-01T00:00:00Z"
 
     blocked = await client.get("/api/v1/bank/limits", headers=headers_for(waiting))
@@ -134,7 +135,9 @@ async def test_closed_beta_gates_the_product_but_not_the_door(client, monkeypatc
     # The launch happens by clock, with no deploy at the stroke of the hour.
     monkeypatch.setenv("LOOP_LAUNCH_AT", "2020-01-01T00:00:00Z")
     get_settings.cache_clear()
-    assert (await client.get("/api/v1/me", headers=headers_for(waiting))).json()["app_open"] is True
+    opened = (await client.get("/api/v1/me", headers=headers_for(waiting))).json()
+    assert opened["app_open"] is True
+    assert opened["season2_pilot"] is True
     limits = await client.get("/api/v1/bank/limits", headers=headers_for(waiting))
     assert limits.status_code == 200
 

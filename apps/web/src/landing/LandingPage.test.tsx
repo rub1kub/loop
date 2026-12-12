@@ -10,9 +10,9 @@ describe('browser landing', () => {
     render(<LandingPage />);
 
     expect(screen.getByRole('heading', { name: 'Зайди. Дальше — твой ход.' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Встань в очередь.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Попробуй без денег.' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Брось вызов.' })).toBeInTheDocument();
-    expect(screen.getByText(/Нет новых позиций — очередь стоит/)).toBeInTheDocument();
+    expect(screen.getByText(/Перевода в кошелёк нет/)).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Запустить LOOP' })[0]).toHaveAttribute(
       'href',
       'https://t.me/getloopbot?startapp',
@@ -40,23 +40,9 @@ describe('browser landing', () => {
     );
   });
 
-  it('describes the intended PLUSH BRICK role without presenting it as already active', () => {
-    render(<LandingPage />);
-
-    expect(screen.getByRole('img', { name: 'Анимированный логотип PLUSH BRICK' })).toHaveAttribute(
-      'src',
-      'https://tonsuite.org/assets/plush-brick-video.gif',
-    );
-    expect(screen.getByRole('heading', { name: 'PLUSH BRICK замыкает круг.' })).toBeInTheDocument();
-    expect(
-      screen.getByText(/Его роль в LOOP — освободить держателей от комиссии LOOP/),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Часть дохода — на рыночный выкуп/)).toBeInTheDocument();
-    expect(screen.getByText(/Статус подтверждается через кошелёк/)).toBeInTheDocument();
-    expect(
-      screen.queryByText(/Маркет адресов TON Suite помогает находить размеченные/),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText(/PLUSH BRICK даёт только отметку/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Маркет адресов/ })).not.toBeInTheDocument();
+  it('does not advertise a token or load its assets', () => {
+    const { container } = render(<LandingPage />);
+    expect(screen.queryByText(/PLUSH BRICK|PBRICK/i)).toBeNull();
+    expect(container.querySelector('[src*="plush"], [href*="plush"]')).toBeNull();
   });
 });

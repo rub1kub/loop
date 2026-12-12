@@ -452,9 +452,7 @@ export function DuelScreen({
     }
   }, [stake, target, challenge]);
   const terms = useMemo(() => canonicalTerms(requestedStake, chance), [chance, requestedStake]);
-  const feeNano = profile.plush_brick.fee_discount_active
-    ? 0
-    : (terms.totalPool * profile.plush_brick.duel_fee_bps) / 10_000;
+  const feeNano = Math.floor((terms.totalPool * profile.duel_fee_bps) / 10_000);
   const payoutNano = terms.totalPool - feeNano;
   const boostNano = useMemo(() => {
     try {
@@ -671,6 +669,14 @@ export function DuelScreen({
           contractAddress: contract.address,
           ...(acceptedInvite ? { counterOfferId: acceptedInvite.counter_offer_id } : {}),
         });
+        if (
+          quote.transaction.fee_bps !== profile.duel_fee_bps ||
+          quote.offer.fee_bps !== profile.duel_fee_bps ||
+          quote.offer.fee_exempt ||
+          quote.transaction.holder_signature_hex
+        ) {
+          throw new Error('Комиссия DUEL изменилась. Обнови условия перед ставкой.');
+        }
         await storeDuelSecret(offerId, secret.toString(16).padStart(64, '0'));
         setMessage('Подтверди ставку в кошельке.');
         const transaction = buildOpenOfferTransaction(quote, from, wallet.account.chain);
@@ -724,6 +730,7 @@ export function DuelScreen({
       maxStake,
       minStake,
       onRefresh,
+      profile.duel_fee_bps,
       profile.wallet,
       requestedStake,
       setMessage,

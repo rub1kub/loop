@@ -81,13 +81,7 @@ const demoProfile: Profile = {
   },
   bank: { active: 1, completed: 3, total: 4 },
   duel: { active: 0, completed: 8, total: 9 },
-  plush_brick: {
-    verified: true,
-    balance_nano: 1,
-    holder: true,
-    duel_fee_bps: 250,
-    fee_discount_active: false,
-  },
+  duel_fee_bps: 250,
   duel_stake: { min_stake_nano: 500_000_000, max_stake_nano: 500_000_000 },
   // Only reachable with VITE_MOCK_TELEGRAM, and there so the sheet can be
   // looked at without waiting for a real announcement to be addressed to you.
@@ -561,14 +555,7 @@ export const useLoopStore = create<LoopState>((set, get) => ({
   results: [],
   error: null,
   showOnboarding: false,
-  onboardingPage:
-    mockScreen === 'onboarding-bank'
-      ? 1
-      : mockScreen === 'onboarding-duel'
-        ? 2
-        : mockScreen === 'onboarding-plush'
-          ? 3
-          : 0,
+  onboardingPage: mockScreen === 'onboarding-bank' ? 1 : mockScreen === 'onboarding-duel' ? 2 : 0,
 
   async bootstrap() {
     const started = performance.now();
@@ -629,8 +616,7 @@ export const useLoopStore = create<LoopState>((set, get) => ({
           showOnboarding:
             mockScreen === 'onboarding' ||
             mockScreen === 'onboarding-bank' ||
-            mockScreen === 'onboarding-duel' ||
-            mockScreen === 'onboarding-plush',
+            mockScreen === 'onboarding-duel',
         });
         return;
       }
