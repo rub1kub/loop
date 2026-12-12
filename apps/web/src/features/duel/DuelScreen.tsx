@@ -180,6 +180,7 @@ export function DuelScreen({
   duels,
   invite,
   challengeOfferId = null,
+  linkUnavailable = false,
   onDeclineInvite,
   onRefresh,
 }: {
@@ -189,6 +190,7 @@ export function DuelScreen({
   invite: Invite | null;
   /** The AFK challenge a shared card brought this person to answer. */
   challengeOfferId?: number | null;
+  linkUnavailable?: boolean;
   onDeclineInvite?: () => void;
   onRefresh: () => Promise<void>;
 }) {
@@ -202,7 +204,22 @@ export function DuelScreen({
   const stakeFixed = minStake === maxStake;
   const personal = usePersonalSeason();
   const [stake, setStake] = useState(() => formatGram(invite ? invite.stake_nano : minStake, 3));
-  const [challenge, setChallenge] = useState<ChallengePreview | null>(null);
+  const [loaded, setChallenge] = useState<{
+    id: number;
+    attempt: number;
+    data: ChallengePreview | null;
+  } | null>(null);
+  const [attempt, retry] = useState(0);
+  const current = loaded?.id === challengeOfferId && loaded.attempt === attempt ? loaded : null;
+  const challenge = current?.data ?? null;
+  const target = personal && challengeOfferId !== null;
+  const unavailable =
+    linkUnavailable ||
+    (target &&
+      (isMockTelegram() ||
+        (current !== null &&
+          (!challenge?.open || challenge.receiver_chance_bps !== DEFAULT_CHANCE_BPS))));
+  const checking = target && !current && !unavailable;
   const [boostAmount, setBoostAmount] = useState('0.5');
   const chance = invite?.chance_bps ?? DEFAULT_CHANCE_BPS;
   const [mode, setMode] = useState<'afk' | 'direct'>(invite ? 'direct' : 'afk');
@@ -427,12 +444,13 @@ export function DuelScreen({
   }, [activeDuel, setMessage]);
 
   const requestedStake = useMemo(() => {
+    if (target && challenge?.open) return challenge.stake_nano;
     try {
       return parseGram(stake);
     } catch {
       return 0;
     }
-  }, [stake]);
+  }, [stake, target, challenge]);
   const terms = useMemo(() => canonicalTerms(requestedStake, chance), [chance, requestedStake]);
   const feeNano = profile.plush_brick.fee_discount_active
     ? 0
@@ -473,21 +491,20 @@ export function DuelScreen({
   // revealing that fact with the orbit needle; it never rolls a client result.
   // The win gets a burst when the needle lands. The loss gets nothing —
   // celebrating someone's money leaving is mockery, not humour.
-  const celebratedDuel = useRef<string | null>(null);
+  const [landed, setLanded] = useState<string | null>(null);
+  const revealId = revealResult ? latestDuel?.id : undefined;
   useEffect(() => {
-    if (
-      !revealResult ||
-      status !== 'result' ||
-      !latestDuel ||
-      celebratedDuel.current === latestDuel.id
-    ) {
-      return;
-    }
-    celebratedDuel.current = latestDuel.id;
-    if (!resultWon) return;
-    const burst = window.setTimeout(() => celebrate(), 2000);
+    if (!revealId) return;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const burst = window.setTimeout(
+      () => {
+        setLanded(revealId);
+        if (resultWon && !reduced) celebrate();
+      },
+      reduced ? 0 : 2000,
+    );
     return () => window.clearTimeout(burst);
-  }, [latestDuel, resultWon, revealResult, status]);
+  }, [revealId, resultWon]);
 
   const resultAmountNano = latestDuel
     ? resultWon
@@ -536,18 +553,27 @@ export function DuelScreen({
       .duelChallengePreview(challengeOfferId)
       .then((preview) => {
         if (!alive) return;
-        setChallenge(preview);
+        setChallenge({ id: challengeOfferId, attempt, data: preview });
         if (preview.open) setStake(formatGram(preview.stake_nano, 3));
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (alive) setChallenge({ id: challengeOfferId, attempt, data: null });
+      });
     return () => {
       alive = false;
     };
-  }, [challengeOfferId]);
+  }, [challengeOfferId, attempt]);
 
   const start = useCallback(
     async (selectedMode: 'afk' | 'direct') => {
-      if (locked.current || activeOffer) return;
+      if (
+        locked.current ||
+        activeOffer ||
+        unavailable ||
+        checking ||
+        (target && selectedMode !== 'afk')
+      )
+        return;
       locked.current = true;
       setBusy(true);
       setMode(selectedMode);
@@ -577,7 +603,18 @@ export function DuelScreen({
         if (!profile.wallet) throw new Error('Ждём подтверждение владения внешним кошельком');
         const from = requireLinkedWallet(profile.wallet, wallet.account);
         let acceptedInvite = invite;
-        if (invite) acceptedInvite = await api.acceptInvite(invite.code);
+        if (invite) {
+          acceptedInvite = await api.acceptInvite(invite.code);
+          if (
+            acceptedInvite.code !== invite.code ||
+            acceptedInvite.counter_offer_id !== invite.counter_offer_id ||
+            acceptedInvite.stake_nano !== invite.stake_nano ||
+            acceptedInvite.total_pool_nano !== invite.total_pool_nano ||
+            acceptedInvite.chance_bps !== invite.chance_bps
+          ) {
+            throw new Error('Условия вызова изменились. Открой приглашение заново.');
+          }
+        }
         const contract = await api.contractState('duel');
         if (
           contract.network !== Number(wallet.account.chain) ||
@@ -608,6 +645,16 @@ export function DuelScreen({
           mode: selectedMode,
           ...(acceptedInvite ? { challenge_code: acceptedInvite.code } : {}),
         });
+        // The current public API can reserve the oldest compatible offer. Never
+        // sign it as an answer to a card for somebody else; release our draft.
+        if (
+          target &&
+          challengeOfferId !== null &&
+          quote.transaction.counter_offer_id !== challengeOfferId
+        ) {
+          setChallenge({ id: challengeOfferId, attempt, data: null });
+          throw new Error('Не удалось подтвердить именно этот вызов. Ставка не отправлена.');
+        }
         assertOpenOfferQuoteContext(quote, {
           operation: acceptedInvite
             ? 'accept_direct_offer'
@@ -666,6 +713,11 @@ export function DuelScreen({
     },
     [
       activeOffer,
+      attempt,
+      target,
+      checking,
+      unavailable,
+      challengeOfferId,
       chance,
       failed,
       invite,
@@ -1120,7 +1172,7 @@ export function DuelScreen({
   const reaction = personal
     ? pilotDuelReaction({
         status,
-        reveal: revealResult,
+        reveal: revealResult && landed === revealId,
         won: resultWon,
         pending: Boolean(busy || pendingAction || boostPanelOpen || awaitingSignature),
         boosting: Boolean(duelBoosting),
@@ -1150,26 +1202,28 @@ export function DuelScreen({
           )
         : liveEyebrow && <p className="duel-live-eyebrow">{liveEyebrow}</p>}
 
-      <DuelOrbit
-        mine={chanceShare}
-        phase={orbitPhase}
-        remainingMs={chanceWindowMs}
-        pool={formatGram(shownPool, 3)}
-        mineAvatar={faces.mine ?? profile.user.photo_url}
-        mineFallback={profile.user.first_name.slice(0, 1).toUpperCase()}
-        opponentAvatar={faces.theirs}
-        opponentFallback={
-          identifiedDuel?.opponent_first_name?.slice(0, 1).toUpperCase() ??
-          setupOpponentName?.replace('@', '').slice(0, 1).toUpperCase() ??
-          ''
-        }
-        opponentName={orbitOpponentName}
-        latestEvent={orbitEvent}
-        resultAmount={`${resultWon ? '+' : '−'}${formatGram(resultAmountNano, 3)} GRAM`}
-        revealResult={revealResult}
-        compact={boostPanelOpen}
-        setup={status === 'idle' || status === 'searching'}
-      />
+      {!(status === 'idle' && (checking || unavailable)) && (
+        <DuelOrbit
+          mine={chanceShare}
+          phase={orbitPhase}
+          remainingMs={chanceWindowMs}
+          pool={formatGram(shownPool, 3)}
+          mineAvatar={faces.mine ?? profile.user.photo_url}
+          mineFallback={profile.user.first_name.slice(0, 1).toUpperCase()}
+          opponentAvatar={faces.theirs}
+          opponentFallback={
+            identifiedDuel?.opponent_first_name?.slice(0, 1).toUpperCase() ??
+            setupOpponentName?.replace('@', '').slice(0, 1).toUpperCase() ??
+            ''
+          }
+          opponentName={orbitOpponentName}
+          latestEvent={orbitEvent}
+          resultAmount={`${resultWon ? '+' : '−'}${formatGram(resultAmountNano, 3)} GRAM`}
+          revealResult={revealResult && landed !== revealId}
+          compact={boostPanelOpen}
+          setup={status === 'idle' || status === 'searching'}
+        />
+      )}
 
       {status === 'idle' && duelClosed && (
         <div className="duel-form duel-closed">
@@ -1181,7 +1235,28 @@ export function DuelScreen({
         </div>
       )}
 
-      {status === 'idle' && !duelClosed && (
+      {status === 'idle' && !duelClosed && (checking || unavailable) && (
+        <div className="duel-form" role="status">
+          <p>
+            {checking
+              ? 'Проверяем вызов…'
+              : challenge?.open === false
+                ? 'Вызов уже занят или истёк.'
+                : 'Не удалось открыть этот вызов. Ставка не отправлена.'}
+          </p>
+          {unavailable && challengeOfferId !== null && (
+            <button className="primary-button" onClick={() => retry((n) => n + 1)}>
+              Проверить ещё раз
+            </button>
+          )}
+          {unavailable && (
+            <button className="duel-direct-action" onClick={onDeclineInvite}>
+              К дуэлям
+            </button>
+          )}
+        </div>
+      )}
+      {status === 'idle' && !duelClosed && !checking && !unavailable && (
         <div className="duel-form">
           {!invite && challenge && (
             <div className="invite-banner">
@@ -1211,7 +1286,7 @@ export function DuelScreen({
               <strong>{formatGram(terms.stake, 3)} GRAM</strong>
               <span>ТВОЯ СТАВКА</span>
             </div>
-          ) : (
+          ) : target ? null : (
             <>
               <label className="stake-input">
                 <span className="stake-input-heading">
@@ -1238,8 +1313,10 @@ export function DuelScreen({
           <p className="duel-simple-rule">
             {personal ? (
               <>
-                {invite ? 'Соперник уже внёс свою ставку.' : 'Соперник внесёт столько же.'} При
-                победе получишь {formatGram(shownPayout, MONEY_DIGITS)} GRAM после комиссии{' '}
+                {invite || target
+                  ? 'Соперник уже внёс свою ставку.'
+                  : 'Соперник внесёт столько же.'}{' '}
+                При победе получишь {formatGram(shownPayout, MONEY_DIGITS)} GRAM после комиссии{' '}
                 {feePercentText}. При поражении потеряешь ставку.
               </>
             ) : (
@@ -1335,7 +1412,7 @@ export function DuelScreen({
         </div>
       )}
 
-      {status === 'idle' && !boostPanelOpen && (
+      {status === 'idle' && !boostPanelOpen && !checking && !unavailable && (
         <details className="technical-details duel-rules">
           <summary>
             <span>ПРАВИЛА</span>
@@ -1470,6 +1547,7 @@ export function DuelScreen({
               className="secondary-button"
               onClick={() => {
                 markDuelSeen(latestDuel.id);
+                if (personal && (invite || target || linkUnavailable)) onDeclineInvite?.();
                 setSeenDuelId(latestDuel.id);
                 setMessage('');
                 if (!resultWon) setStake(formatGram(minStake, 3));
@@ -1490,7 +1568,7 @@ export function DuelScreen({
             )}
           </>
         )}
-        {status === 'idle' && !duelClosed && (
+        {status === 'idle' && !duelClosed && !checking && !unavailable && (
           <>
             <button
               className="primary-button"
@@ -1503,7 +1581,7 @@ export function DuelScreen({
                   ? 'ПРИНЯТЬ ВЫЗОВ'
                   : 'НАЙТИ СОПЕРНИКА'}
             </button>
-            {invite && (
+            {(invite || target) && (
               <button
                 className="duel-direct-action"
                 disabled={busy}
@@ -1515,7 +1593,7 @@ export function DuelScreen({
                 НЕ СЕЙЧАС
               </button>
             )}
-            {!invite && (
+            {!invite && !target && (
               <button
                 className="duel-direct-action"
                 disabled={busy}

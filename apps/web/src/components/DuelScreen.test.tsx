@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { PersonalSeason } from '../season2/PilotChrome';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -1003,6 +1004,37 @@ describe('DuelScreen', () => {
     expect(container.querySelector('.duel-orbit-centre')).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('waits for the needle before reacting and keeps the timer across network refreshes', async () => {
+    vi.useFakeTimers();
+    try {
+      const offer = matchedOffer();
+      const live = liveDuel({ id: 'pulse', state: 'revealing', own_revealed: true });
+      const settled = settledDuel({ id: live.id, offer_id: live.offer_id, winner_wallet: '0:aaa' });
+      const view = (duel: Duel) => (
+        <PersonalSeason.Provider value>
+          <DuelScreen
+            profile={{ ...profile, wallet: walletOf('0:aaa') }}
+            offers={[offer]}
+            duels={[duel]}
+            invite={null}
+            onRefresh={vi.fn()}
+          />
+        </PersonalSeason.Provider>
+      );
+      const { container, rerender } = render(view(live));
+      rerender(view(settled));
+      expect(container.querySelector('.duel-orbit-needle')).not.toBeNull();
+      expect(container.querySelector('[data-mood="proud"]')).toBeNull();
+      await act(async () => vi.advanceTimersByTimeAsync(1500));
+      rerender(view({ ...settled }));
+      await act(async () => vi.advanceTimersByTimeAsync(501));
+      expect(container.querySelector('.duel-orbit-needle')).toBeNull();
+      expect(container.querySelector('[data-mood="proud"]')).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('lets a settled result be closed so another duel can be opened', () => {
     render(
       <DuelScreen
@@ -1189,6 +1221,65 @@ describe('DuelScreen', () => {
     expect(await screen.findByText(/ТЕБЯ ВЫЗЫВАЕТ @IVAN_LOOP/)).toBeVisible();
     expect(screen.getByRole('button', { name: 'ПРИНЯТЬ ВЫЗОВ' })).toBeEnabled();
     expect(apiMocks.duelChallengePreview).toHaveBeenCalledWith(811);
+  });
+
+  it('refuses another counterparty before asking for a signature on a pilot link', async () => {
+    const address = '0:' + '11'.repeat(32);
+    walletState.current = { account: { address, chain: '-3' } };
+    apiMocks.contractState.mockResolvedValue({
+      network: -3,
+      address: '0:' + '22'.repeat(32),
+      status: 'active',
+      code_hash_matches: true,
+      paused: false,
+    });
+    apiMocks.quoteOffer.mockResolvedValue({ transaction: { counter_offer_id: 812 } });
+    render(
+      <PersonalSeason.Provider value>
+        <DuelScreen
+          profile={{
+            ...profile,
+            wallet: walletOf(address),
+            duel_stake: { min_stake_nano: 500000000, max_stake_nano: 1000000000 },
+          }}
+          offers={[]}
+          duels={[]}
+          invite={null}
+          challengeOfferId={811}
+          onRefresh={() => Promise.resolve()}
+        />
+      </PersonalSeason.Provider>,
+    );
+    expect(screen.getByText('Проверяем вызов…')).toBeVisible();
+    expect(screen.queryByText('НАЙТИ СОПЕРНИКА')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'ПРИНЯТЬ ВЫЗОВ' }));
+    await waitFor(() => expect(apiMocks.discardOffer).toHaveBeenCalledOnce());
+    expect(apiMocks.quoteOffer).toHaveBeenCalledWith(
+      expect.objectContaining({ stake_nano: 1000000000 }),
+    );
+    expect(tonConnect.sendTransaction).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Проверить ещё раз' })).toBeVisible();
+  });
+
+  it('does not silently turn a failed card into an open stake', async () => {
+    apiMocks.duelChallengePreview.mockRejectedValueOnce(Error('offline'));
+    render(
+      <PersonalSeason.Provider value>
+        <DuelScreen
+          profile={profile}
+          offers={[]}
+          duels={[]}
+          invite={null}
+          challengeOfferId={812}
+          onRefresh={vi.fn()}
+        />
+      </PersonalSeason.Provider>,
+    );
+    const retry = await screen.findByText('Проверить ещё раз');
+    expect(screen.queryByText('НАЙТИ СОПЕРНИКА')).toBeNull();
+    fireEvent.click(retry);
+    expect(await screen.findByText('ПРИНЯТЬ ВЫЗОВ')).toBeVisible();
+    expect(tonConnect.sendTransaction).not.toHaveBeenCalled();
   });
 
   it('offers the wedding button the moment a lonely complement appears', async () => {

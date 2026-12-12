@@ -4,6 +4,7 @@ for (const [width, height] of [
   [320, 640],
   [390, 844],
   [430, 960],
+  [1280, 850],
 ]) {
   test(`personal shell: five stable tabs at ${width}×${height}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height });

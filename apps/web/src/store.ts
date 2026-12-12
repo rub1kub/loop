@@ -519,6 +519,7 @@ interface LoopState {
   invite: Invite | null;
   /** The AFK challenge a shared card brought this person to answer. */
   challengeOfferId: number | null;
+  duelLinkUnavailable: boolean;
   rating: Rating | null;
   teams: TeamOverview | null;
   teamInvite: TeamInvitePreview | null;
@@ -553,6 +554,7 @@ export const useLoopStore = create<LoopState>((set, get) => ({
   duels: [],
   invite: null,
   challengeOfferId: null,
+  duelLinkUnavailable: false,
   rating: null,
   teams: null,
   teamInvite: null,
@@ -652,26 +654,34 @@ export const useLoopStore = create<LoopState>((set, get) => ({
         ]);
       let invite: Invite | null = null;
       let challengeOfferId: number | null = null;
+      let duelLinkUnavailable = false;
       // A shared duel now carries the sharer's referral at the end, after
       // `-ref_`, so that bringing a friend into a duel finally counts. The
       // server reads that half; everything in front of it is the intention.
       const startParam = telegramStartParam()?.split('-ref_')[0] ?? null;
       let teamInvite: TeamInvitePreview | null = null;
-      if (startParam?.startsWith('duel_o')) {
+      if (startParam && /^duel_o\d+$/.test(startParam)) {
         // The card said "принять вызов", so this person expects that exact
         // challenge — not a bare search screen. Carry the offer through.
         const parsed = Number(startParam.slice(6));
-        if (Number.isInteger(parsed) && parsed > 0) challengeOfferId = parsed;
+        if (Number.isSafeInteger(parsed) && parsed > 0) challengeOfferId = parsed;
+        else duelLinkUnavailable = true;
       } else if (startParam?.startsWith('duel_')) {
-        invite = await api.invite(startParam.slice(5));
+        invite = await api.invite(startParam.slice(5)).catch(() => null);
+        duelLinkUnavailable = !invite;
       } else if (startParam?.startsWith('team_')) {
         teamInvite = await api.teamInvite(startParam.slice(5)).catch(() => null);
       }
-      const opensDuel = startParam === 'duel' || Boolean(invite) || challengeOfferId !== null;
+      const opensDuel =
+        startParam === 'duel' ||
+        Boolean(invite) ||
+        challengeOfferId !== null ||
+        duelLinkUnavailable;
       const opensTeam = Boolean(teamInvite);
       set({
         profile,
         challengeOfferId,
+        duelLinkUnavailable,
         bankPosition,
         bankPulse,
         bankHistory,
@@ -747,7 +757,7 @@ export const useLoopStore = create<LoopState>((set, get) => ({
     // Nothing to tell the server: an invitation is a link, and refusing it only
     // means this person is not taking it. The challenger's own offer stays as
     // it was, open until they cancel it or it expires.
-    set({ invite: null });
+    set({ invite: null, challengeOfferId: null, duelLinkUnavailable: false });
   },
 
   setError(error) {

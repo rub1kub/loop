@@ -30,7 +30,31 @@ export function TabBar({ active, onChange }: { active: Tab; onChange: (tab: Tab)
             onClick={() => onChange(id)}
             aria-current={selected ? 'page' : undefined}
           >
-            <Icon size={25} weight={selected ? 'regular' : 'thin'} aria-hidden="true" />
+            {personal && id === 'bank' ? (
+              <svg
+                width="25"
+                height="25"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={selected ? 2 : 1.65}
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 2.5 2 17l11 4.5 9-5.5Z"
+                  fill="currentColor"
+                  fillOpacity={selected ? 0.24 : 0}
+                />
+                <path d="m12 2.5 1 19M6 11.2l6.6 2.7 5.2-3.5" />
+              </svg>
+            ) : (
+              <Icon
+                size={25}
+                weight={personal ? (selected ? 'bold' : 'regular') : selected ? 'regular' : 'thin'}
+                aria-hidden="true"
+              />
+            )}
             <span>
               {personal
                 ? {

@@ -29,8 +29,8 @@ export function reserve(s: bigint, curve: Curve = 200) {
   const K = BigInt(curve) * UNIT;
   return s + (s * s + K - 1n) / K;
 }
-export const closed = (p: Pool, now: number) =>
-  p.lastBuy !== null && now - p.lastBuy >= 72 * 3600_000;
+export const BUY_WINDOW = 72 * 3600_000;
+export const closed = (p: Pool, now: number) => p.lastBuy !== null && now - p.lastBuy >= BUY_WINDOW;
 export const total = (p: Pool) => reserve(supply(p), p.curve);
 export function buy(p: Pool, who: Player, gross: bigint, now: number): Pool {
   if (closed(p, now)) throw Error('Сезон закрыт для входа');

@@ -276,9 +276,14 @@ API startup идемпотентно синхронизирует:
 - profile/menu button и attachment-side button проходят auth;
 - inline query поддерживается `getMe.supports_inline_queries`;
 - mobile становится fullscreen, desktop остаётся fullsize;
-- Telegram header и bottom bar чёрные.
+- В публичной игре панели Telegram чёрные. В пилоте header совпадает с фоном, bottom bar с таб-баром.
 
 ## Безопасная диагностика
+
+Если Apache отдаёт 503 одновременно на `/`, `/live` и `/ready`, отдельно проверь локальные
+порты API и nginx, `systemctl is-active nginx`, причины сбоя запуска и `nginx -t`.
+Общий nginx может не запуститься из-за временной ошибки DNS в соседнем сайте даже при
+исправных контейнерах LOOP. Не меняй чужие конфигурации и не перезапускай API вслепую.
 
 ### Репозиторий
 

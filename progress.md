@@ -325,6 +325,7 @@ knowledge base rather than this journal.
   pending and the public result stays honest until the indexer sees the proof.
 - API, migration, notification and frontend regression tests pass. The supplied Playwright game
   client shows a compact teaser and a clean separate rules sheet with no console errors.
+
 # Personal S2 Telegram journey
 
 Updated all five player tabs, first paint, account-scoped walkthrough and native Telegram
@@ -332,3 +333,9 @@ wallet picker. BANK points and mainnet DUEL stakes stay distinct; a wallet promp
 
 Private Telegram shell: five stable tabs, full-height startup, native palette restoration, canvas in
 profile, event-driven DUEL reactions and no S1 archive link. See the scoped S2 AGENTS.md for checks.
+
+Private pilot: account-scoped training journal, entry preview, top-up, partial/full exit,
+re-entry, explicit new round, local share card and strict DUEL challenge matching before signing.
+Checked all five tabs in mobile Chromium/WebKit and desktop Chromium at widths 320–1280.
+Physical Telegram WebView, external wallet and native share acceptance remain manual.
+No new money flow, shared pool, contract or data migration in this release.

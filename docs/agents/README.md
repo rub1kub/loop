@@ -93,7 +93,8 @@ LOOP — социальное приложение внутри Telegram с вн
 4. Обучающие подсказки показываются один раз; их можно повторить из настроек.
 5. На iOS/Android приложение запрашивает fullscreen, на desktop/macOS/web остаётся в обычном
    expanded/fullsize-окне Telegram.
-6. Telegram header, background и bottom bar всегда возвращаются к `#000000`.
+6. Публичная игра использует `#000000`. В личном пилоте Telegram header и background
+   повторяют цвет страницы, bottom bar — цвет навигации. См. `apps/web/src/season2/AGENTS.md`.
 7. При открытой клавиатуре tab bar скрыт, верхняя safe area сохраняется, корневой viewport не
    должен прокручиваться или сдвигаться.
 

@@ -153,7 +153,7 @@ describe('App wallet restoration', () => {
     vi.clearAllMocks();
   });
 
-  it('opens the personal pyramid on ordinary launch only for the enabled profile', () => {
+  it('opens the personal pyramid on ordinary launch only for the enabled profile', async () => {
     localStorage.setItem('loop:s2:welcome:1:user-id', 'done');
     walletState.current.account.address = store.state.profile.wallet.address;
     const mounted = render(<App />);
@@ -166,11 +166,11 @@ describe('App wallet restoration', () => {
     expect(screen.getByText(/В позицию попадёт 2,25 GRAM/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Забрать' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Положить' }));
-    expect(screen.getByText('Сейчас можно забрать')).toBeTruthy();
-    expect(screen.getByText('2,25 игр. GRAM')).toBeTruthy();
+    expect(await screen.findByText('Сейчас можно забрать')).toBeTruthy();
+    expect(screen.getByText('2,25')).toHaveTextContent('2,25 игр. GRAM');
     fireEvent.click(screen.getByRole('button', { name: 'Забрать' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Забрать 2,25 игр. GRAM' }));
-    expect(screen.getByText('Забрано 2,25 игр. GRAM')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Забрать всё' }));
+    expect(await screen.findByText('Забрано 2,25 игр. GRAM')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Архив первого сезона' })).toBeNull();
     expect(screen.queryByText('BANK')).toBeNull();
     expect(tonConnect.openModal).not.toHaveBeenCalled();

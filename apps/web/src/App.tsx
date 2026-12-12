@@ -46,7 +46,7 @@ export default function App() {
   const [pixelOpen, setPixelOpen] = useState(false);
   const [canvasSlot, setCanvasSlot] = useState<HTMLSpanElement | null>(null);
   const [tourFinished, setTourFinished] = useState('');
-  const [challengeFor, setChallengeFor] = useState('');
+  const [challengeFor, setChallengeFor] = useState<{ uid: string; epoch: number } | null>(null);
   const personal =
     state.profile?.season2_pilot === true && (!isMockTelegram() || import.meta.env.DEV);
   const uid = state.profile?.user.id ?? '';
@@ -98,7 +98,6 @@ export default function App() {
   // and immediately after a verification fails.
   useEffect(() => {
     if (state.loading || !profileUserId || isMockTelegram()) return;
-    setChallengeFor('');
     let alive = true;
     let renewal = 0;
     let first = true;
@@ -116,7 +115,7 @@ export default function App() {
             state: 'ready',
             value: { tonProof: payload },
           });
-          setChallengeFor(profileUserId);
+          setChallengeFor({ uid: profileUserId, epoch: proofEpoch });
           // Well before the edge, and never a busy loop: an absent or unparsable
           // expiry must not become setTimeout(0) and hammer the server.
           const remaining = new Date(expires_at).getTime() - Date.now();
@@ -132,6 +131,7 @@ export default function App() {
     arm();
     return () => {
       alive = false;
+      setChallengeFor(null);
       window.clearTimeout(renewal);
     };
   }, [profileUserId, proofEpoch, setError, state.loading, tonConnectUI]);
@@ -275,7 +275,7 @@ export default function App() {
         waiting={
           !connectionRestored ||
           Boolean(wallet && !verified) ||
-          (!isMockTelegram() && challengeFor !== uid)
+          (!isMockTelegram() && (challengeFor?.uid !== uid || challengeFor.epoch !== proofEpoch))
         }
         error={state.error}
         connect={(native) =>
@@ -312,6 +312,16 @@ export default function App() {
         linked={state.profile.wallet}
         connected={wallet?.account ?? null}
         restored={connectionRestored}
+        activeDuel={state.offers.some(
+          (offer) =>
+            ['pending_funding', 'open', 'reserved', 'matched'].includes(offer.state) &&
+            !state.duels.some(
+              (duel) =>
+                duel.offer_id === offer.onchain_offer_id &&
+                ['settled', 'refunded', 'expired'].includes(duel.state),
+            ),
+        )}
+        onDuel={() => state.setTab('duel')}
         onConnect={() =>
           void tonConnectUI
             .openModal()
@@ -330,6 +340,7 @@ export default function App() {
         duels={state.duels}
         invite={state.invite}
         challengeOfferId={state.challengeOfferId}
+        linkUnavailable={state.duelLinkUnavailable}
         onDeclineInvite={() => state.declineInvite()}
         onRefresh={() => state.refresh()}
       />

@@ -137,6 +137,26 @@ describe('bootstrap', () => {
     expect(store.getState().showOnboarding).toBe(false);
   });
 
+  it('keeps the app accessible when a direct invitation starting with o has expired', async () => {
+    telegramState.startParam = 'duel_oAbCd-ref_example';
+    apiMocks.authenticate.mockResolvedValue({
+      profile: { ...baseProfile, app_open: true, season2_pilot: true },
+      token: 't',
+    });
+    apiMocks.invite.mockRejectedValueOnce(Error('expired'));
+    const store = await freshStore();
+    await store.getState().bootstrap();
+    expect(apiMocks.invite).toHaveBeenCalledWith('oAbCd');
+    expect(store.getState()).toMatchObject({
+      activeTab: 'duel',
+      duelLinkUnavailable: true,
+      loading: false,
+      challengeOfferId: null,
+    });
+    store.getState().declineInvite();
+    expect(store.getState().duelLinkUnavailable).toBe(false);
+  });
+
   it('opens DUEL directly from a shared search invitation', async () => {
     telegramState.startParam = 'duel';
     apiMocks.authenticate.mockResolvedValue({
